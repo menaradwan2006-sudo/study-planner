@@ -14,18 +14,88 @@
 
 /* ===================== 1) المتغيرات ===================== */
 :root {
+  color-scheme: light;
+
   --bg: #f6f5f2;          /* لون خلفية الصفحة */
   --surface: #ffffff;     /* لون الكروت */
+  --surface-2: #fcfcfa;   /* خلفية السطور والحقول جوه الكارت */
+  --surface-3: #f2f1ec;   /* خلفية خفيفة (تبويبات، شيب، زر أيقونة) */
+  --surface-4: #eceae4;   /* خلفية شريط التقدم */
   --ink: #1d201e;         /* لون النص الأساسي */
   --ink-soft: #5d6460;    /* لون النص الهادي */
+  --ink-faint: #9a9f9b;   /* نص خفيف خالص (ملاحظات صغيرة) */
   --line: #e5e3dc;        /* لون الحدود */
+  --line-strong: #d6d3c9; /* حدود أوضح شوية (hover) */
   --primary: #1f6b57;     /* اللون الأساسي (أخضر غامق) */
-  --primary-dark: #16503f;
+  --primary-dark: #16503f;/* الأخضر الغامق (خلفية hover) */
+  --primary-ink: #16503f; /* الأخضر لما يبقى لون نص على خلفية فاتحة */
   --primary-soft: #e7f1ec;
+  --primary-soft-2: #d8e9e1;
+  --primary-tick: #1f6b57;/* لون علامة ✓ */
+  --gradient-end: #3d9276;/* آخر لون في تدرّج شريط التقدم */
   --accent: #c8894a;      /* لون دافئ للتفاصيل */
+  --on-accent: #2a1a06;   /* لون الكتابة فوق اللون الدافئ (غامق عشان يبان) */
+  --on-primary: #ffffff;  /* لون الكتابة فوق الأخضر */
   --danger: #b0443a;
+  --danger-soft: #fbeeec;
+  --hint-bg: #fdf7ef;     /* صندوق الملاحظات */
+  --hint-border: #f0e3ce;
+  --hint-ink: #6d5535;
+  --drop-bg: #fafbf9;     /* مربع رفع الملفات */
+  --drop-border: #cfd8d2;
+  --today-bg: #f7fbf9;    /* خلفية يوم النهاردة */
+  --rest-bg: #fbfaf6;     /* خلفية يوم الراحة */
+  --chip-whole-bg: #f0efe9;
+  --chip-whole-ink: #7c817d;
+  --toast-bg: #23302b;
+  --toast-ink: #ffffff;
+  --overlay: rgba(25, 30, 27, 0.45);
   --radius: 18px;
   --shadow: 0 1px 2px rgba(25, 30, 27, 0.04), 0 10px 26px rgba(25, 30, 27, 0.06);
+}
+
+/* ===================== 1ب) الوضع الليلي =====================
+   بنغيّر نفس المتغيرات بس، فكل الصفحة بتتقلب لوحدها.
+   الأخضر بقى أفتح شوية عشان يبان على الخلفية الغامقة،
+   والنص الغامق بتاع الشيب/الأزرار بقى فاتح. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #14181a;
+  --surface: #1b2124;
+  --surface-2: #20272a;
+  --surface-3: #262e31;
+  --surface-4: #2d3639;
+  --ink: #e9ece9;
+  --ink-soft: #a8b2ad;
+  --ink-faint: #808b86;
+  --line: #2c3437;
+  --line-strong: #3a4448;
+  --primary: #26795d;
+  --primary-dark: #1f6a52;
+  --primary-ink: #8fe0c2;
+  --primary-soft: #1b3a31;
+  --primary-soft-2: #22483c;
+  --primary-tick: #4bb28d;
+  --gradient-end: #63c2a0;
+  --accent: #d99b5e;
+  --on-accent: #16191a;
+  --on-primary: #ffffff;
+  --danger: #e2756a;
+  --danger-soft: #3a2220;
+  --hint-bg: #2a2419;
+  --hint-border: #3b3323;
+  --hint-ink: #e6d3ae;
+  --drop-bg: #1e2528;
+  --drop-border: #34403c;
+  --today-bg: #1d2a26;
+  --rest-bg: #1a1f21;
+  --chip-whole-bg: #262e31;
+  --chip-whole-ink: #9aa5a0;
+  --toast-bg: #2b3a34;
+  --toast-ink: #eef2ef;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 
 /* ===================== 2) الأساسيات ===================== */
@@ -134,6 +204,33 @@ p {
   color: var(--ink-soft);
 }
 
+/* زرار تبديل الوضع الليلي/النهاري — بيروح لآخر الهيدر (الشمال في العربي) */
+.icon-btn.theme-toggle {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-4);
+  color: var(--ink);
+}
+
+.icon-btn.theme-toggle:hover {
+  color: var(--primary-ink);
+}
+
+.icon-btn.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* بنعرض أيقونة واحدة بس حسب الوضع الحالي */
+[data-theme="light"] .theme-toggle .icon-sun,
+[data-theme="dark"] .theme-toggle .icon-moon {
+  display: none;
+}
+
 main {
   padding-block: 28px 56px;
 }
@@ -178,7 +275,7 @@ main {
 
 .btn-primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .btn-primary:hover {
@@ -187,11 +284,11 @@ main {
 
 .btn-soft {
   background: var(--primary-soft);
-  color: var(--primary-dark);
+  color: var(--primary-ink);
 }
 
 .btn-soft:hover {
-  background: #d8e9e1;
+  background: var(--primary-soft-2);
 }
 
 .btn-ghost {
@@ -202,7 +299,7 @@ main {
 
 .btn-ghost:hover {
   color: var(--ink);
-  border-color: #cfccc3;
+  border-color: var(--line-strong);
 }
 
 .btn-sm {
@@ -238,12 +335,12 @@ main {
 }
 
 .icon-btn:hover {
-  background: #f2f1ec;
+  background: var(--surface-3);
   color: var(--ink);
 }
 
 .icon-btn.danger:hover {
-  background: #fbeeec;
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -288,7 +385,7 @@ main {
 }
 
 .subject-card:hover {
-  border-color: #d6d3c9;
+  border-color: var(--line-strong);
   transform: translateY(-2px);
 }
 
@@ -327,14 +424,14 @@ main {
 .percent {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--primary-dark);
+  color: var(--primary-ink);
 }
 
 /* شريط التقدم (بيتستخدم في الرئيسية وفي الخطة) */
 .progress {
   height: 8px;
   border-radius: 99px;
-  background: #eceae4;
+  background: var(--surface-4);
   overflow: hidden;
 }
 
@@ -342,14 +439,14 @@ main {
   height: 100%;
   width: 0%;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--primary), #3d9276);
+  background: linear-gradient(90deg, var(--primary), var(--gradient-end));
   transition: width 0.25s ease;
 }
 
 /* حالة مفيش مواد */
 .empty-state {
   background: var(--surface);
-  border: 1px dashed #d8d5cc;
+  border: 1px dashed var(--line-strong);
   border-radius: var(--radius);
   padding: 34px 20px;
   text-align: center;
@@ -365,12 +462,12 @@ main {
 /* صندوق الملاحظات */
 .hint-box {
   margin-top: 20px;
-  background: #fdf7ef;
-  border: 1px solid #f0e3ce;
+  background: var(--hint-bg);
+  border: 1px solid var(--hint-border);
   border-radius: 14px;
   padding: 12px 14px;
   font-size: 0.85rem;
-  color: #6d5535;
+  color: var(--hint-ink);
 }
 
 .hint-box.small {
@@ -406,7 +503,7 @@ main {
   height: 26px;
   border-radius: 9px;
   background: var(--primary-soft);
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -418,9 +515,9 @@ main {
   align-items: center;
   gap: 2px;
   padding: 22px 16px;
-  border: 1.5px dashed #cfd8d2;
+  border: 1.5px dashed var(--drop-border);
   border-radius: 14px;
-  background: #fafbf9;
+  background: var(--drop-bg);
   text-align: center;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
@@ -433,7 +530,7 @@ main {
 
 .dropzone-title {
   font-weight: 600;
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   font-size: 0.95rem;
 }
 
@@ -468,7 +565,7 @@ main {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fcfcfa;
+  background: var(--surface-2);
 }
 
 .file-icon {
@@ -479,7 +576,7 @@ main {
   flex: 0 0 auto;
   border-radius: 9px;
   background: var(--primary-soft);
-  color: var(--primary-dark);
+  color: var(--primary-ink);
 }
 
 .file-icon svg {
@@ -509,19 +606,19 @@ main {
   border-radius: 7px;
   padding: 1px 7px;
   background: var(--primary-soft);
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   white-space: nowrap;
 }
 
 .file-chip.is-whole {
-  background: #f0efe9;
-  color: #7c817d;
+  background: var(--chip-whole-bg);
+  color: var(--chip-whole-ink);
 }
 
 /* سطر "بنجيب عدد الصفحات…" وقت الرفع */
 .upload-status {
   margin-top: 8px;
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   font-weight: 600;
 }
 
@@ -535,7 +632,7 @@ main {
   display: inline-flex;
   padding: 4px;
   gap: 4px;
-  background: #f2f1ec;
+  background: var(--surface-3);
   border-radius: 12px;
   margin-bottom: 16px;
 }
@@ -555,7 +652,7 @@ main {
 
 .seg.is-active {
   background: var(--surface);
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   box-shadow: 0 1px 3px rgba(25, 30, 27, 0.12);
 }
 
@@ -577,7 +674,7 @@ main {
 .field em {
   font-style: normal;
   font-weight: 400;
-  color: #9a9f9b;
+  color: var(--ink-faint);
 }
 
 .field input {
@@ -587,7 +684,7 @@ main {
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #fcfcfa;
+  background: var(--surface-2);
   width: 100%;
 }
 
@@ -620,7 +717,7 @@ main {
   flex: 0 0 auto;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   min-width: 40px;
   text-align: left;
 }
@@ -638,16 +735,16 @@ main {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 12px 14px;
-  background: #fcfcfa;
+  background: var(--surface-2);
 }
 
 .plan-day.is-today {
   border-color: var(--primary);
-  background: #f7fbf9;
+  background: var(--today-bg);
 }
 
 .plan-day.is-rest {
-  background: #fbfaf6;
+  background: var(--rest-bg);
   padding-block: 9px;
 }
 
@@ -670,7 +767,7 @@ main {
 .day-index {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   background: var(--primary-soft);
   border-radius: 7px;
   padding: 2px 8px;
@@ -684,7 +781,7 @@ main {
 .today-badge {
   font-size: 0.7rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border-radius: 7px;
   padding: 2px 8px;
@@ -719,7 +816,7 @@ main {
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  accent-color: var(--primary);
+  accent-color: var(--primary-tick);
   cursor: pointer;
 }
 
@@ -742,12 +839,12 @@ main {
   border-radius: 7px;
   padding: 1px 8px;
   background: var(--primary-soft);
-  color: var(--primary-dark);
+  color: var(--primary-ink);
   white-space: nowrap;
 }
 
 .day-pages.is-whole {
-  background: #f2f1ec;
+  background: var(--surface-3);
   color: var(--ink-soft);
   font-weight: 600;
 }
@@ -756,7 +853,7 @@ main {
   flex: 0 0 auto;
   font-size: 0.72rem;
   color: var(--ink-soft);
-  background: #f2f1ec;
+  background: var(--surface-3);
   border-radius: 7px;
   padding: 1px 7px;
   white-space: nowrap;
@@ -764,14 +861,14 @@ main {
 
 .rest-note {
   font-size: 0.85rem;
-  color: #9a9f9b;
+  color: var(--ink-faint);
 }
 
 /* ===================== 7) النافذة والرسائل ===================== */
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(25, 30, 27, 0.45);
+  background: var(--overlay);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -798,7 +895,7 @@ main {
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #fcfcfa;
+  background: var(--surface-2);
 }
 
 .modal-box input:focus {
@@ -820,8 +917,8 @@ main {
   margin-inline: auto;
   width: fit-content;
   max-width: calc(100% - 40px);
-  background: #23302b;
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
   font-size: 0.85rem;
   padding: 10px 18px;
   border-radius: 99px;

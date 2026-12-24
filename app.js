@@ -17,6 +17,9 @@
 // المفتاح اللي بنحفظ بيه كل البيانات في ذاكرة المتصفح
 const STORAGE_KEY = 'study-planner-v1';
 
+// مفتاح اختيار الوضع (نهاري/ليلي) — بيتحفظ لوحده بعيد عن بيانات المواد
+const THEME_KEY = 'study-planner-theme';
+
 // مكان مكتبة pdf.js على الإنترنت (بنحمّلها أول مرة بس لما ترفعي PDF)
 const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
@@ -76,6 +79,9 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
 const el = {
+  // زرار الوضع الليلي
+  themeToggle: $('#theme-toggle'),
+
   // الرئيسية
   homeView: $('#home-view'),
   subjectsGrid: $('#subjects-grid'),
@@ -1299,12 +1305,76 @@ function bindEvents() {
 }
 
 /* ==========================================================
+   (13ب) الوضع الليلي / النهاري
+   ----------------------------------------------------------
+   الاختيار بيتحفظ في المتصفح (THEME_KEY). أول زيارة من غير
+   اختيار محفوظ، بنمشي على إعداد الجهاز نفسه (prefers-color-scheme)،
+   ولو المستخدم دُس على الزرار بنحترم اختياره هو.
+   ========================================================== */
+
+const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+// بنقرا الاختيار المحفوظ (أو null لو مفيش)
+function savedTheme() {
+  try {
+    const value = localStorage.getItem(THEME_KEY);
+    return value === 'dark' || value === 'light' ? value : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+
+// بنطبّق الوضع على الصفحة كلها، وبنظبط كلام الزرار لقارئ الشاشة
+function applyTheme(theme, save) {
+  document.documentElement.setAttribute('data-theme', theme);
+
+  if (save) {
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch (error) {
+      // لو المتصفح رافض التخزين، الوضع بيشتغل عادي لحد ما الصفحة تتقفل
+    }
+  }
+
+  if (el.themeToggle) {
+    const isDark = theme === 'dark';
+    const label = isDark ? 'الوضع النهاري' : 'الوضع الليلي';
+    el.themeToggle.setAttribute('aria-pressed', String(isDark));
+    el.themeToggle.setAttribute('aria-label', label);
+    el.themeToggle.setAttribute('title', label);
+  }
+}
+
+function initTheme() {
+  // الوضع اتحط قبل كده في الهيدر (سكريبت صغير) عشان ما يحصلش وميض
+  applyTheme(currentTheme(), false);
+
+  if (el.themeToggle) {
+    el.themeToggle.addEventListener('click', function () {
+      applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+    });
+  }
+
+  // لو مفيش اختيار محفوظ، بنتابع إعداد الجهاز لو اتغيّر
+  if (darkQuery && darkQuery.addEventListener) {
+    darkQuery.addEventListener('change', function (event) {
+      if (!savedTheme()) applyTheme(event.matches ? 'dark' : 'light', false);
+    });
+  }
+}
+
+/* ==========================================================
    (14) البداية
    ========================================================== */
 
 function init() {
   state = loadState();
   bindEvents();
+  initTheme();
   renderHome();
 }
 
