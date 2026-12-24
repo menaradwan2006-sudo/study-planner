@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مخطط المذاكرة</title>
+  <meta name="description" content="موقع بسيط لتقسيم مذاكرة المواد على الأيام" />
+
+  <!-- خط Cairo من جوجل. لو النت مقفول، المتصفح هيستخدم خط عربي افتراضي -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ======================= الهيدر ======================= -->
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
+          <path d="M4 18.5h15" />
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>مخطط المذاكرة</h1>
+        <p>قسّمي مذاكرة كل مادة على الأيام اللي تناسبك</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ============ (1) الصفحة الرئيسية: كل المواد ============ -->
+    <section id="home-view" class="view">
+
+      <div class="view-head">
+        <h2>المواد</h2>
+        <button id="add-subject-btn" class="btn btn-primary" type="button">
+          <span aria-hidden="true">+</span> إضافة مادة
+        </button>
+      </div>
+
+      <!-- هنا بيتولّد كارت لكل مادة بالجافاسكريبت -->
+      <div id="subjects-grid" class="subjects-grid"></div>
+
+      <div id="home-empty" class="empty-state">
+        <p class="empty-title">لسه مفيش مواد</p>
+        <p>اضغطي «إضافة مادة» واكتبي اسم أول مادة عندك.</p>
+      </div>
+
+      <div class="hint-box">
+        <strong>ملاحظة مهمة:</strong>
+        الموقع بيحفظ أسماء الملفات وأحجامها في المتصفح بس، مش الملفات نفسها.
+        ملفات الـPDF بتتقسم بالصفحات (بنقرا عددها أول ما ترفعيها)، وأي ملف تاني بيتقسّم كامل.
+      </div>
+    </section>
+
+    <!-- ============ (2) صفحة المادة الواحدة ============ -->
+    <section id="subject-view" class="view" hidden>
+
+      <button id="back-btn" class="btn btn-ghost btn-sm" type="button">
+        <span aria-hidden="true">→</span> كل المواد
+      </button>
+
+      <div class="view-head subject-head">
+        <h2 id="subject-title">اسم المادة</h2>
+        <button id="rename-subject-btn" class="btn btn-ghost btn-sm" type="button">تعديل الاسم</button>
+      </div>
+
+      <!-- ---------- الخطوة 1: ملفات المادة ---------- -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <h3>ملفات المادة</h3>
+        </div>
+
+        <label class="dropzone" for="file-input">
+          <input id="file-input" class="sr-only" type="file" multiple />
+          <span class="dropzone-title">اضغطي هنا لاختيار ملفات من جهازك</span>
+          <span class="dropzone-sub">أي نوع ملف: PDF، Word، صور، سلايدات…</span>
+        </label>
+
+        <p class="muted small file-note">
+          بنحفظ اسم الملف وحجمه بس — الملف نفسه بيفضل على جهازك.
+          ملفات الـPDF بنقرا عدد صفحاتها وبنقسّمها بالصفحات، وأي ملف تاني بيتقسّم كامل.
+        </p>
+
+        <p id="upload-status" class="muted small upload-status" hidden></p>
+
+        <p id="files-empty" class="muted small">لسه مفيش ملفات في المادة دي.</p>
+        <ul id="file-list" class="file-list"></ul>
+      </div>
+
+      <!-- ---------- الخطوة 2: الفترة ---------- -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step">2</span>
+          <h3>فترة المذاكرة</h3>
+        </div>
+
+        <div class="segmented" role="group" aria-label="طريقة تحديد الفترة">
+          <button type="button" class="seg is-active" data-mode="dates">بالتواريخ</button>
+          <button type="button" class="seg" data-mode="days">بعدد الأيام</button>
+        </div>
+
+        <!-- اختيار الفترة بالتواريخ -->
+        <div id="mode-dates" class="field-row">
+          <label class="field">
+            <span>من تاريخ</span>
+            <input id="start-date" type="date" />
+          </label>
+          <label class="field">
+            <span>إلى تاريخ</span>
+            <input id="end-date" type="date" />
+          </label>
+        </div>
+
+        <!-- اختيار الفترة بعدد أيام -->
+        <div id="mode-days" class="field-row" hidden>
+          <label class="field">
+            <span>تاريخ البداية</span>
+            <input id="start-date-days" type="date" />
+          </label>
+          <label class="field">
+            <span>عدد الأيام</span>
+            <input id="days-count" type="number" min="1" max="365" value="14" inputmode="numeric" />
+          </label>
+        </div>
+
+        <label class="field field-inline">
+          <span>ساعات المذاكرة في اليوم <em>(اختياري)</em></span>
+          <input id="hours-per-day" type="number" min="0.5" max="16" step="0.5"
+                 placeholder="مثال: 2" inputmode="decimal" />
+        </label>
+
+        <p id="period-error" class="error" hidden></p>
+
+        <button id="build-plan-btn" class="btn btn-primary btn-block" type="button">
+          اعمل خطة المذاكرة
+        </button>
+      </div>
+
+      <!-- ---------- الخطوة 3: الخطة ---------- -->
+      <div id="plan-card" class="card" hidden>
+        <div class="card-head">
+          <span class="step">3</span>
+          <h3>خطة المذاكرة</h3>
+        </div>
+
+        <div class="progress-wrap">
+          <div id="plan-progress" class="progress" role="progressbar"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="plan-progress-bar" class="progress-bar"></div>
+          </div>
+          <span id="plan-progress-text" class="progress-text">0%</span>
+        </div>
+
+        <p id="plan-summary" class="muted small"></p>
+        <p id="plan-stale" class="hint-box small" hidden>
+          الملفات اتغيرت بعد ما الخطة اتعملت. اضغطي «اعمل خطة المذاكرة» تاني عشان تتحدّث
+          (العلامات اللي علّمتيها هتفضل زي ما هي).
+        </p>
+
+        <ol id="plan-days" class="plan-days"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">الموقع شغال بالكامل جوه المتصفح — من غير سيرفر ومن غير تسجيل دخول.</div>
+  </footer>
+
+  <!-- ============ نافذة إضافة / تعديل اسم مادة ============ -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 id="modal-title">إضافة مادة</h3>
+      <input id="modal-input" type="text" maxlength="60" placeholder="مثال: تشريح، رياضة، فيزياء" />
+      <p id="modal-error" class="error" hidden></p>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn btn-ghost" type="button">إلغاء</button>
+        <button id="modal-save" class="btn btn-primary" type="button">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- رسالة قصيرة تظهر تحت -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
