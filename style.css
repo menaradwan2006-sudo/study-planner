@@ -994,3 +994,257 @@ main {
     transition: none !important;
   }
 }
+
+/* ===================== 9) الامتحان =====================
+   الزرار بيظهر على سطر الخطة بعد ما الجزء يتعلّم ✓، وفي ليستة
+   الملفات كزرار «امتحان» على الملف كله.
+   ======================================================= */
+
+/* بنسمح للسطر إنه يلف عشان زرار الامتحان ينزل سطر لوحده على الموبايل */
+.day-file {
+  flex-wrap: wrap;
+}
+
+.day-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.btn-quiz,
+.btn-quiz-file {
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btn-quiz {
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border: 1px solid transparent;
+}
+
+.btn-quiz:hover {
+  background: var(--primary-soft-2);
+}
+
+.btn-quiz-file {
+  font-size: 0.72rem;
+  padding: 4px 10px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.btn-quiz-file:hover {
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+
+/* آخر نتيجة محفوظة جنب الجزء */
+.quiz-score-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: var(--surface-3);
+  border-radius: 8px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* ---------- نافذة الامتحان ---------- */
+.quiz {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 70;
+}
+
+.quiz-sheet {
+  width: min(100%, 560px);
+  max-height: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(20, 25, 22, 0.25);
+  overflow: hidden;
+}
+
+.quiz-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.quiz-head h3 {
+  flex: 1 1 auto;
+  font-size: 0.98rem;
+  overflow-wrap: anywhere;
+}
+
+.quiz-body {
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.quiz-foot {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.quiz-progress {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+
+.quiz-prompt {
+  font-size: 1rem;
+  line-height: 1.9;
+  margin-bottom: 14px;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiz-option {
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.quiz-option:disabled {
+  cursor: default;
+}
+
+.quiz-option.is-right {
+  border-color: var(--primary-tick);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-weight: 700;
+}
+
+.quiz-option.is-wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.quiz-fill {
+  display: flex;
+  gap: 8px;
+}
+
+.quiz-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.quiz-input.is-right {
+  border-color: var(--primary-tick);
+}
+
+.quiz-input.is-wrong {
+  border-color: var(--danger);
+}
+
+.quiz-feedback {
+  margin-top: 16px;
+  border-radius: 12px;
+  border-inline-start: 3px solid transparent;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+}
+
+.quiz-feedback.is-right {
+  background: var(--primary-soft);
+  border-inline-start-color: var(--primary-tick);
+  color: var(--primary-ink);
+}
+
+.quiz-feedback.is-wrong {
+  background: var(--danger-soft);
+  border-inline-start-color: var(--danger);
+  color: var(--danger);
+}
+
+.quiz-verdict {
+  font-weight: 700;
+}
+
+.quiz-result {
+  text-align: center;
+  padding: 8px 0;
+}
+
+.quiz-score-big {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--primary-ink);
+}
+
+.quiz-score-line {
+  margin-top: 4px;
+}
+
+.quiz-note {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.quiz-notice {
+  font-size: 0.95rem;
+  line-height: 1.9;
+}
+
+/* على الموبايل النافذة بتاخد الشاشة كلها */
+@media (max-width: 560px) {
+  .quiz {
+    padding: 0;
+    place-items: stretch;
+  }
+
+  .quiz-sheet {
+    width: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+}
