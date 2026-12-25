@@ -25,7 +25,7 @@ const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
 // رقم نسخة الموقع. بيتغيّر مع كل نشر، ولازم يساوي --build اللي في style.css
 // (وكمان الرقم اللي في index.html على style.css وapp.js).
-const APP_BUILD = '6';
+const APP_BUILD = '7';
 
 // أيقونات صغيرة (SVG) بنستخدمها في الأزرار
 const ICONS = {
@@ -1584,36 +1584,54 @@ function bankEntryFor(file) {
   return files[file.id] || files[file.name] || null;
 }
 
-// الجزء اللي بيطابق مدى الصفحات (أو اللي بيحتويه)
-function bankPartFor(file, from, to) {
-  const entry = bankEntryFor(file);
-  if (!entry || !Array.isArray(entry.parts)) return null;
-  if (from === null || from === undefined) return null;
-
-  return (
-    entry.parts.find(function (part) {
-      return part.from === from && part.to === to;
-    }) ||
-    entry.parts.find(function (part) {
-      return part.from <= from && part.to >= to;
-    }) ||
-    null
-  );
-}
-
-// أسئلة جزء معين. لو from = null يبقى الملف كله.
-function questionsForPart(file, from, to) {
+// كل أسئلة الملف، وكل سؤال معاه صفحته واسم محاضرته
+function bankQuestions(file) {
   const entry = bankEntryFor(file);
   if (!entry || !Array.isArray(entry.parts)) return [];
 
-  if (from === null || from === undefined) {
-    return entry.parts.reduce(function (all, part) {
-      return all.concat(Array.isArray(part.questions) ? part.questions : []);
-    }, []);
-  }
+  const all = [];
 
-  const part = bankPartFor(file, from, to);
-  return part && Array.isArray(part.questions) ? part.questions : [];
+  entry.parts.forEach(function (part) {
+    (Array.isArray(part.questions) ? part.questions : []).forEach(function (question) {
+      all.push({
+        question: question,
+        page: typeof question.page === 'number' ? question.page : null,
+        from: part.from,
+        to: part.to,
+        title: part.title || ''
+      });
+    });
+  });
+
+  return all;
+}
+
+// أسئلة جزء معين: أي سؤال صفحته جوه مدى الجزء.
+// كده أي خطة تعملها (أي عدد أيام) بتاخد أسئلتها. لو from = null يبقى الملف كله.
+function questionsForPart(file, from, to) {
+  const all = bankQuestions(file);
+  if (from === null || from === undefined) return all.map(function (item) {
+    return item.question;
+  });
+
+  return all
+    .filter(function (item) {
+      // سؤال مالوش صفحة: بنعتمده على مدى محاضرته
+      if (item.page === null) return item.from >= from && item.to <= to;
+      return item.page >= from && item.page <= to;
+    })
+    .map(function (item) {
+      return item.question;
+    });
+}
+
+// اسم المحاضرة اللي السؤال جاي منها
+function lectureTitleForPage(file, page) {
+  const all = bankQuestions(file);
+  const found = all.find(function (item) {
+    return item.page === page;
+  });
+  return found ? found.title : '';
 }
 
 function hasQuestions(file, from, to) {
@@ -1622,7 +1640,7 @@ function hasQuestions(file, from, to) {
 
 // بنجهّز الأسئلة للعرض: بنتحقق من الشكل، وبنخلط الاختيارات.
 // الأنواع: mcq (اختيار من متعدد) · tf (صواب/خطأ) · essay (مقالي بيتكشف بالإجابة)
-function prepareQuestions(list) {
+function prepareQuestions(list, file) {
   const prepared = [];
 
   list.forEach(function (raw) {
@@ -1637,7 +1655,14 @@ function prepareQuestions(list) {
         console.warn('سؤال مقالي متخطّي لأن مفيش إجابة:', prompt.slice(0, 40));
         return;
       }
-      prepared.push({ kind: 'essay', prompt: prompt, options: [], answer: model, page: raw.page || null });
+      prepared.push({
+        kind: 'essay',
+        prompt: prompt,
+        options: [],
+        answer: model,
+        page: raw.page || null,
+        title: file ? lectureTitleForPage(file, raw.page) : ''
+      });
       return;
     }
 
@@ -1653,7 +1678,8 @@ function prepareQuestions(list) {
         options: ['صواب', 'خطأ'],
         answer: answer,
         correction: raw.correction ? String(raw.correction).trim() : '',
-        page: raw.page || null
+        page: raw.page || null,
+        title: file ? lectureTitleForPage(file, raw.page) : ''
       });
       return;
     }
@@ -1683,7 +1709,8 @@ function prepareQuestions(list) {
       prompt: prompt,
       options: shuffle(options.slice()),
       answer: answer,
-      page: raw.page || null
+      page: raw.page || null,
+      title: file ? lectureTitleForPage(file, raw.page) : ''
     });
   });
 
@@ -1745,7 +1772,7 @@ function showQuizNotice(title, message) {
 }
 
 function openQuiz(subject, file, from, to) {
-  const questions = prepareQuestions(questionsForPart(file, from, to));
+  const questions = prepareQuestions(questionsForPart(file, from, to), file);
 
   // مفيش أسئلة للجزء ده؟ بنقول كده بصراحة — مفيش أسئلة تتألّف من عندنا
   if (questions.length === 0) {
@@ -1757,8 +1784,6 @@ function openQuiz(subject, file, from, to) {
     return;
   }
 
-  const part = from === null ? null : bankPartFor(file, from, to);
-
   quizState = {
     subject: subject,
     file: file,
@@ -1769,7 +1794,7 @@ function openQuiz(subject, file, from, to) {
     correct: 0,
     answered: false,
     result: null,
-    partTitle: part && part.title ? part.title : pagesLabel(from, to)
+    partTitle: pagesLabel(from, to)
   };
 
   el.quizTitle.textContent = quizTitle(file, from, to);
@@ -1852,8 +1877,9 @@ function renderQuiz() {
 
   const head = document.createElement('p');
   head.className = 'quiz-progress';
+  const questionTitle = question.title || quizState.partTitle;
   head.textContent =
-    'سؤال ' + (quizState.index + 1) + ' من ' + total + (quizState.partTitle ? ' · ' + quizState.partTitle : '');
+    'سؤال ' + (quizState.index + 1) + ' من ' + total + (questionTitle ? ' · ' + questionTitle : '');
   el.quizBody.appendChild(head);
 
   const prompt = document.createElement('p');
