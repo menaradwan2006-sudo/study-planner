@@ -25,7 +25,7 @@ const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
 // رقم نسخة الموقع. بيتغيّر مع كل نشر، ولازم يساوي --build اللي في style.css
 // (وكمان الرقم اللي في index.html على style.css وapp.js).
-const APP_BUILD = '2';
+const APP_BUILD = '3';
 
 // أيقونات صغيرة (SVG) بنستخدمها في الأزرار
 const ICONS = {

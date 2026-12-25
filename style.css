@@ -18,7 +18,7 @@
 
   /* بصمة نسخة التنسيقات — لازم تساوي APP_BUILD اللي في app.js.
      لو المتصفح جاب نسخة قديمة من الملف ده، app.js بيجيبها تاني من غير كاش. */
-  --build: "2";
+  --build: "3";
 
   --bg: #f6f5f2;          /* لون خلفية الصفحة */
   --surface: #ffffff;     /* لون الكروت */
@@ -1437,6 +1437,9 @@ body.is-locked {
   width: 100%;
   height: auto;
   min-height: 50vh;
+  /* مهم للعربي: الصفحة كلها RTL، والكانفس بيورّث الاتجاه فبيقلب ترتيب
+     الحروف جوه الكلمة. بنخلي اتجاه الكانفس LTR عشان الكلام يطلع صح. */
+  direction: ltr;
   background: #ffffff;
   border-radius: 6px;
   box-shadow: 0 1px 3px rgba(20, 25, 22, 0.18);
