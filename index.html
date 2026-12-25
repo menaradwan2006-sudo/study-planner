@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 
   <!-- بنحدد الوضع (نهاري/ليلي) قبل ما الصفحة ترسم، عشان ما يحصلش وميض -->
   <script>
@@ -83,8 +83,10 @@
 
       <div class="hint-box">
         <strong>ملاحظة مهمة:</strong>
-        الموقع بيحفظ أسماء الملفات وأحجامها في المتصفح بس، مش الملفات نفسها.
+        الموقع بيحفظ نسخة من ملفاتك في المتصفح نفسه (مش على أي سيرفر)، عشان تقدري تقراي
+        الـPDF جوه الموقع بعد ما تقفلي الصفحة وتفتحيها تاني.
         ملفات الـPDF بتتقسم بالصفحات (بنقرا عددها أول ما ترفعيها)، وأي ملف تاني بيتقسّم كامل.
+        الملفات الأكبر من ٣٠ ميجا مش بتتحفظ في المتصفح.
       </div>
     </section>
 
@@ -114,8 +116,9 @@
         </label>
 
         <p class="muted small file-note">
-          بنحفظ اسم الملف وحجمه بس — الملف نفسه بيفضل على جهازك.
+          بنحفظ نسخة من الملف في المتصفح عشان تقدري تقراي الـPDF جوه الموقع، وتنزّلي أي ملف تاني.
           ملفات الـPDF بنقرا عدد صفحاتها وبنقسّمها بالصفحات، وأي ملف تاني بيتقسّم كامل.
+          الملفات الأكبر من ٣٠ ميجا مش بتتحفظ.
         </p>
 
         <p id="upload-status" class="muted small upload-status" hidden></p>
@@ -233,9 +236,46 @@
     </div>
   </div>
 
+  <!-- ============ قارئ الملفات (PDF) ============ -->
+  <div id="reader" class="reader" hidden>
+    <div class="reader-sheet" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+      <div class="reader-head">
+        <div class="reader-heading">
+          <h3 id="reader-title">قراءة الملف</h3>
+          <p id="reader-sub" class="reader-sub"></p>
+        </div>
+        <button id="reader-close" class="icon-btn" type="button" aria-label="اقفل القارئ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+               aria-hidden="true">
+            <path d="M6 6 18 18M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="reader-bar">
+        <button id="reader-prev" class="btn-quiz-file reader-nav" type="button">السابقة</button>
+        <span id="reader-pos" class="reader-pos">صفحة 1 من 1</span>
+        <button id="reader-next" class="btn-quiz-file reader-nav" type="button">التالية</button>
+        <button id="reader-scope" class="btn-quiz-file reader-scope" type="button">شوف الملف كله</button>
+      </div>
+      <div class="reader-track" aria-hidden="true">
+        <div id="reader-progress-bar" class="reader-track-bar"></div>
+      </div>
+
+      <div id="reader-body" class="reader-body"></div>
+
+      <div class="reader-foot">
+        <button id="reader-done" class="btn btn-primary btn-block" type="button">خلصت الجزء ده ✓</button>
+      </div>
+
+      <!-- بنستخدمه لو الملف مش محفوظ في المتصفح: بتختاري الملف تاني من جهازك -->
+      <input id="reader-repick" class="sr-only" type="file" accept="application/pdf,.pdf" />
+    </div>
+  </div>
+
   <!-- رسالة قصيرة تظهر تحت -->
   <div id="toast" class="toast" hidden></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

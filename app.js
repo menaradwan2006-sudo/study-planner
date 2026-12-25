@@ -23,6 +23,10 @@ const THEME_KEY = 'study-planner-theme';
 // مكان مكتبة pdf.js على الإنترنت (بنحمّلها أول مرة بس لما ترفعي PDF)
 const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
+// رقم نسخة الموقع. بيتغيّر مع كل نشر، ولازم يساوي --build اللي في style.css
+// (وكمان الرقم اللي في index.html على style.css وapp.js).
+const APP_BUILD = '2';
+
 // أيقونات صغيرة (SVG) بنستخدمها في الأزرار
 const ICONS = {
   edit:
@@ -127,6 +131,20 @@ const el = {
   quizFoot: $('#quiz-foot'),
   quizClose: $('#quiz-close'),
 
+  // قارئ الملفات
+  reader: $('#reader'),
+  readerTitle: $('#reader-title'),
+  readerSub: $('#reader-sub'),
+  readerClose: $('#reader-close'),
+  readerBody: $('#reader-body'),
+  readerPos: $('#reader-pos'),
+  readerPrev: $('#reader-prev'),
+  readerNext: $('#reader-next'),
+  readerScope: $('#reader-scope'),
+  readerProgressBar: $('#reader-progress-bar'),
+  readerDone: $('#reader-done'),
+  readerRepick: $('#reader-repick'),
+
   // النافذة والرسالة
   modal: $('#modal'),
   modalTitle: $('#modal-title'),
@@ -160,6 +178,7 @@ function loadState() {
       subject.files.forEach(function (file) {
         if (typeof file.pages !== 'number') file.pages = null;
         if (!Array.isArray(file.textPages)) file.textPages = null;
+        if (typeof file.stored !== 'boolean') file.stored = false;
       });
 
       // خطة قديمة كانت بتحفظ أرقام الملفات بس (fileIds) — بنحوّلها للشكل الجديد
@@ -705,6 +724,18 @@ function renderFiles() {
       true
     );
 
+    const pdf = isPdfName(file);
+
+    // زرار «اقرأي»: بيفتح قارئ الـPDF جوه الموقع
+    const read = document.createElement('button');
+    read.type = 'button';
+    read.className = 'btn-quiz-file btn-read-file';
+    read.textContent = 'اقرأي';
+    read.title = 'اقرأي الملف جوه الموقع';
+    read.addEventListener('click', function () {
+      openReader(subject, file, null, null);
+    });
+
     // زرار امتحان على الملف كله (بيشتغل للـPDF اللي فيه نص)
     const exam = document.createElement('button');
     exam.type = 'button';
@@ -715,13 +746,28 @@ function renderFiles() {
       openQuiz(subject, file, null, null);
     });
 
+    // ملف مش PDF: مفيش صفحات نعرضها، فبنعرض زرار تنزيل بدل القراءة والامتحان
+    const download = document.createElement('button');
+    download.type = 'button';
+    download.className = 'btn-quiz-file';
+    download.textContent = 'تنزيل';
+    download.title = 'نزّلي الملف على جهازك';
+    download.addEventListener('click', function () {
+      downloadFile(file);
+    });
+
     // الشيب والحجم وزرار الامتحان في حاوية واحدة، عشان ينزلوا سطر لوحدهم
     // على الموبايل بدل ما يزقّوا اسم الملف ويخلوه حرف في كل سطر
     const meta = document.createElement('span');
     meta.className = 'file-meta';
     meta.appendChild(chip);
     meta.appendChild(size);
-    meta.appendChild(exam);
+    if (pdf) {
+      meta.appendChild(read);
+      meta.appendChild(exam);
+    } else {
+      meta.appendChild(download);
+    }
 
     row.appendChild(icon);
     row.appendChild(name);
@@ -740,6 +786,9 @@ function removeFile(fileId) {
   });
   delete subject.done[fileId];
   delete subject.donePages[fileId];
+
+  // بنشيل نسخة الملف من المتصفح كمان
+  forgetFileBytes(fileId);
 
   // بنشيله كمان من الخطة لو كانت اتعملت
   if (subject.plan) {
@@ -1080,36 +1129,61 @@ function buildPlanItem(subject, file, planItem, itemsOnDay) {
   return row;
 }
 
-// بنعيد رسم أزرار سطر الخطة: زرار «امتحنّي» + آخر نتيجة
+// بنعيد رسم أزرار سطر الخطة:
+//   • «اقرأي» للـPDF (بتفتح القارئ على صفحات الجزء) أو «تنزيل» لأي ملف تاني
+//   • «امتحنّي» + آخر نتيجة، وبيظهروا بعد ما الجزء يتعلّم ✓
 // (بنستخدمها لما نعلّم الجزء أو نشيل العلامة من غير ما نعيد رسم الخطة كلها)
 function renderRowActions(subject, file, planItem, row) {
   const old = row.querySelector('.day-actions');
   if (old) old.remove();
 
-  if (!isItemDone(subject, planItem)) return;
-
+  const done = isItemDone(subject, planItem);
   const actions = document.createElement('div');
   actions.className = 'day-actions';
 
-  const quizBtn = document.createElement('button');
-  quizBtn.type = 'button';
-  quizBtn.className = 'btn-quiz';
-  quizBtn.textContent = 'امتحنّي';
-  quizBtn.addEventListener('click', function () {
-    openQuiz(subject, file, planItem.from, planItem.to);
-  });
-  actions.appendChild(quizBtn);
-
-  const saved = quizScoreOf(subject, partKey(planItem.fileId, planItem.from, planItem.to));
-  if (saved) {
-    const chip = document.createElement('span');
-    chip.className = 'quiz-score-chip';
-    chip.textContent = 'آخر نتيجة ' + saved.correct + '/' + saved.total;
-    chip.title = 'آخر امتحان على الجزء ده';
-    actions.appendChild(chip);
+  if (isPdfName(file)) {
+    const readBtn = document.createElement('button');
+    readBtn.type = 'button';
+    readBtn.className = 'btn-read';
+    readBtn.textContent = 'اقرأي';
+    readBtn.title = 'اقرأي ' + pagesLabel(planItem.from, planItem.to) + ' جوه الموقع';
+    readBtn.addEventListener('click', function () {
+      openReader(subject, file, planItem.from, planItem.to);
+    });
+    actions.appendChild(readBtn);
+  } else {
+    const downloadBtn = document.createElement('button');
+    downloadBtn.type = 'button';
+    downloadBtn.className = 'btn-read';
+    downloadBtn.textContent = 'تنزيل';
+    downloadBtn.title = 'نزّلي الملف على جهازك';
+    downloadBtn.addEventListener('click', function () {
+      downloadFile(file);
+    });
+    actions.appendChild(downloadBtn);
   }
 
-  row.appendChild(actions);
+  if (done && isPdfName(file)) {
+    const quizBtn = document.createElement('button');
+    quizBtn.type = 'button';
+    quizBtn.className = 'btn-quiz';
+    quizBtn.textContent = 'امتحنّي';
+    quizBtn.addEventListener('click', function () {
+      openQuiz(subject, file, planItem.from, planItem.to);
+    });
+    actions.appendChild(quizBtn);
+
+    const saved = quizScoreOf(subject, partKey(planItem.fileId, planItem.from, planItem.to));
+    if (saved) {
+      const chip = document.createElement('span');
+      chip.className = 'quiz-score-chip';
+      chip.textContent = 'آخر نتيجة ' + saved.correct + '/' + saved.total;
+      chip.title = 'آخر امتحان على الجزء ده';
+      actions.appendChild(chip);
+    }
+  }
+
+  if (actions.children.length > 0) row.appendChild(actions);
 }
 
 /* ---------- العلامات ✓ ---------- */
@@ -1328,6 +1402,7 @@ async function handleFilesPicked(fileList) {
   let added = 0;
   let skipped = 0;
   let pdfFailed = 0;
+  let bigFiles = 0;
 
   // بنقفل زرار الخطة لحد ما نخلص قراءة عدد الصفحات
   el.buildPlanBtn.disabled = true;
@@ -1360,14 +1435,25 @@ async function handleFilesPicked(fileList) {
       }
     }
 
-    // بنحفظ الاسم والحجم وعدد الصفحات ونص الصفحات بس — الملف نفسه مش بيتحفظ
-    subject.files.push({
+    const record = {
       id: uid('f'),
       name: file.name,
       size: file.size,
       pages: pages,
-      textPages: textPages
-    });
+      textPages: textPages,
+      stored: false,
+      storeReason: null
+    };
+    subject.files.push(record);
+
+    // بنحفظ بايتات الملف نفسه في المتصفح (IndexedDB) عشان القارئ يشتغل
+    // بعد ما نقفل الصفحة وتفتحها تاني، وزرار التنزيل يلاقي الملف
+    setUploadStatus('بنحفظ ' + file.name + ' على جهازك…');
+    const saved = await saveFileBytes(record.id, file);
+    record.stored = saved.stored;
+    record.storeReason = saved.reason || null;
+    if (!saved.stored && saved.reason === 'big') bigFiles += 1;
+
     added += 1;
     renderFiles();
   }
@@ -1389,6 +1475,13 @@ async function handleFilesPicked(fileList) {
 
   if (pdfFailed > 0) {
     toast('مقدرناش نقرا عدد صفحات ' + pdfFailed + ' ملف PDF، فاتحسب كملف كامل. اتأكدي من النت.');
+  }
+
+  if (bigFiles > 0) {
+    toast(
+      countLabel(bigFiles, FILE_WORDS) +
+        ' أكبر من ٣٠ ميجا، فمش اتحفظ في المتصفح — مش هينفع يتقرا أو يتنزّل من هنا.'
+    );
   }
 }
 
@@ -2106,14 +2199,741 @@ function initQuiz() {
 }
 
 /* ==========================================================
-   (14) البداية
+   (15) قارئ الملفات (PDF) وتخزين الملفات في المتصفح
+   ----------------------------------------------------------
+   بايتات الملفات بتتحفظ في IndexedDB (localStorage صغير على
+   النصوص بس). القارئ بيعرض صفحات الـPDF بـpdf.js جوه الموقع،
+   ويقدر يعلّم جزء الخطة ✓ من جوه من غير ما يقفل.
    ========================================================== */
 
+const FILE_DB_NAME = 'study-planner-files';
+const FILE_DB_VERSION = 1;
+const FILE_STORE = 'files';
+const MAX_STORE_BYTES = 30 * 1024 * 1024; // 30 ميجا للملف الواحد
+
+// رسايل بسيطة بنقولها لو الملف مش محفوظ، بدل شاشة فاضية
+const STORE_REASON_TEXT = {
+  big: 'الملف أكبر من ٣٠ ميجا، فمش بنحفظه في المتصفح.',
+  quota: 'ذاكرة المتصفح اتملّت، فمش قادرين نحفظ الملف.',
+  error: 'المتصفح مش سامح إننا نحفظ الملف (يمكن في وضع التصفح المتخفي).'
+};
+
+let fileDbPromise = null;
+
+// بنفتح مخزن الملفات مرة واحدة وبنفضل نستخدمه
+function openFileDb() {
+  if (fileDbPromise) return fileDbPromise;
+
+  fileDbPromise = new Promise(function (resolve, reject) {
+    if (!window.indexedDB) {
+      reject(new Error('المتصفح مش بيدعم IndexedDB'));
+      return;
+    }
+
+    const request = indexedDB.open(FILE_DB_NAME, FILE_DB_VERSION);
+
+    request.onupgradeneeded = function () {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(FILE_STORE)) {
+        db.createObjectStore(FILE_STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = function () {
+      resolve(request.result);
+    };
+    request.onerror = function () {
+      reject(request.error || new Error('مش قادرين نفتح مخزن الملفات'));
+    };
+  });
+
+  // لو فشل، بنصفّر الوعد عشان نحاول تاني في المرة الجاية
+  fileDbPromise.catch(function () {
+    fileDbPromise = null;
+  });
+
+  return fileDbPromise;
+}
+
+// بنشغّل عملية واحدة على المخزن وبنرجّع وعد بنتيجتها
+function withFileStore(mode, run) {
+  return openFileDb().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      const tx = db.transaction(FILE_STORE, mode);
+      const store = tx.objectStore(FILE_STORE);
+      let result;
+
+      const request = run(store);
+      if (request) {
+        request.onsuccess = function () {
+          result = request.result;
+        };
+        request.onerror = function () {
+          reject(request.error);
+        };
+      }
+
+      tx.oncomplete = function () {
+        resolve(result);
+      };
+      tx.onerror = function () {
+        reject(tx.error);
+      };
+      tx.onabort = function () {
+        reject(tx.error);
+      };
+    });
+  });
+}
+
+function getFileRecord(id) {
+  return withFileStore('readonly', function (store) {
+    return store.get(id);
+  });
+}
+
+function deleteFileRecord(id) {
+  return withFileStore('readwrite', function (store) {
+    return store.delete(id);
+  });
+}
+
+// بنحفظ الملف نفسه في المتصفح، وبترجّع { stored, reason }
+async function saveFileBytes(fileId, file) {
+  if (!file || typeof file.size !== 'number') return { stored: false, reason: 'error' };
+  if (file.size > MAX_STORE_BYTES) return { stored: false, reason: 'big' };
+
+  try {
+    await withFileStore('readwrite', function (store) {
+      return store.put({
+        id: fileId,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        blob: file,
+        savedAt: Date.now()
+      });
+    });
+    return { stored: true };
+  } catch (error) {
+    console.warn('مش قادرين نحفظ الملف في المتصفح:', error);
+    const quota = error && (error.name === 'QuotaExceededError' || error.code === 22);
+    return { stored: false, reason: quota ? 'quota' : 'error' };
+  }
+}
+
+function forgetFileBytes(fileId) {
+  deleteFileRecord(fileId).catch(function () {});
+}
+
+// بننزّل الملف اللي محفوظ في المتصفح (للصور والـWord وأي حاجة مش PDF)
+async function downloadFile(file) {
+  let record = null;
+  try {
+    record = await getFileRecord(file.id);
+  } catch (error) {
+    record = null;
+  }
+
+  if (!record || !record.blob) {
+    toast(
+      'الملف ده مش محفوظ في المتصفح' +
+        (file.storeReason && STORE_REASON_TEXT[file.storeReason] ? ' — ' + STORE_REASON_TEXT[file.storeReason] : '') +
+        ' ارفعيه تاني من جهازك لو محتاجاه.'
+    );
+    return;
+  }
+
+  const url = URL.createObjectURL(record.blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name || record.name || 'file';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(function () {
+    URL.revokeObjectURL(url);
+  }, 4000);
+
+  toast('بننزّل الملف…');
+}
+
+/* ---------- حالة القارئ ---------- */
+
+let readerState = null;
+
+function isPdfName(file) {
+  return Boolean(file) && /\.pdf$/i.test(file.name || '');
+}
+
+function isReaderCurrent(state) {
+  return Boolean(state) && readerState === state && el.reader && !el.reader.hidden;
+}
+
+// بنفتح القارئ على صفحات جزء معين (from/to) أو على الملف كله (from = null)
+async function openReader(subject, file, from, to) {
+  if (!file) return;
+
+  if (!isPdfName(file)) {
+    toast('الملف ده مش PDF، فمفيش صفحات نعرضها. تقدري تنزّليه من زرار «تنزيل».');
+    return;
+  }
+
+  closeReader();
+
+  const hasPart = from !== null && from !== undefined && to !== null && to !== undefined;
+
+  const state = {
+    subject: subject,
+    file: file,
+    item: { fileId: file.id, from: hasPart ? from : null, to: hasPart ? to : null },
+    mode: hasPart ? 'part' : 'file',
+    doc: null,
+    total: typeof file.pages === 'number' && file.pages > 0 ? file.pages : null,
+    scope: [],
+    current: hasPart ? from : 1,
+    observer: null,
+    scrollHandler: null,
+    liveBlob: null,
+    lastWidth: 0
+  };
+
+  readerState = state;
+
+  el.reader.hidden = false;
+  document.body.classList.add('is-locked');
+  el.readerProgressBar.style.width = '0%';
+  setReaderHeader();
+  updateReaderDoneButton();
+  showReaderMessage('بنجهّز الصفحات…', 'استني لحظة، بنقرا الملف من المتصفح.');
+
+  await startReaderDocument(state);
+}
+
+async function startReaderDocument(state) {
+  const file = state.file;
+
+  // (1) بايتات الملف: من الاختيار الحالي، أو من اللي محفوظ في المتصفح
+  let blob = state.liveBlob;
+
+  if (!blob) {
+    let record = null;
+    try {
+      record = await getFileRecord(file.id);
+    } catch (error) {
+      record = null;
+    }
+    if (!isReaderCurrent(state)) return;
+    blob = record && record.blob ? record.blob : null;
+  }
+
+  if (!blob) {
+    showReaderMissing(state);
+    return;
+  }
+
+  // (2) مكتبة pdf.js
+  let lib;
+  try {
+    lib = await loadPdfJs();
+  } catch (error) {
+    if (!isReaderCurrent(state)) return;
+    showReaderMessage(
+      'مش قادرين نحمّل قارئ الـPDF',
+      'القارئ محتاج نت أول مرة عشان يحمّل مكتبة pdf.js. جرّبي تاني والنت شغال.'
+    );
+    return;
+  }
+  if (!isReaderCurrent(state)) return;
+
+  // (3) الملف نفسه
+  try {
+    const bytes = await blob.arrayBuffer();
+    const doc = await lib.getDocument({ data: bytes }).promise;
+
+    if (!isReaderCurrent(state)) {
+      if (doc.destroy) doc.destroy();
+      return;
+    }
+
+    state.doc = doc;
+    state.total = doc.numPages;
+
+    if (state.mode === 'part' && (state.item.to === null || state.item.to > doc.numPages)) {
+      state.item.to = doc.numPages;
+    }
+
+    setReaderHeader();
+    buildReaderPages(state);
+  } catch (error) {
+    console.warn('مش قادرين نفتح الـPDF:', error);
+    if (!isReaderCurrent(state)) return;
+    showReaderMessage(
+      'الملف مش راضي يتفتح',
+      'حاولنا نقراه من المتصفح بس مش عارفين نعرضه. يمكن الملف بايظ أو متشفر بكلمة سر.'
+    );
+  }
+}
+
+function setReaderHeader() {
+  const state = readerState;
+  if (!state) return;
+
+  el.readerTitle.textContent = state.file.name;
+
+  const parts = [];
+  if (state.mode === 'part') {
+    parts.push('جزء من الخطة: ' + pagesLabel(state.item.from, state.item.to));
+  } else {
+    parts.push('الملف كله');
+  }
+  if (state.total) parts.push(state.total + ' صفحة');
+  el.readerSub.textContent = parts.join(' · ');
+
+  // زرار «شوف الملف كله» مالوش لازمة لو القارئ مفتوح على الملف كله أصلًا
+  el.readerScope.hidden = state.item.from === null;
+  el.readerScope.textContent = state.mode === 'part' ? 'شوف الملف كله' : 'رجّع للجزء';
+}
+
+function showReaderMessage(title, message) {
+  el.readerBody.innerHTML = '';
+  el.readerBody.scrollTop = 0;
+
+  const box = document.createElement('div');
+  box.className = 'reader-msg';
+
+  const strong = document.createElement('strong');
+  strong.textContent = title;
+  box.appendChild(strong);
+
+  if (message) {
+    const p = document.createElement('p');
+    p.textContent = message;
+    box.appendChild(p);
+  }
+
+  el.readerBody.appendChild(box);
+
+  el.readerPos.textContent = '';
+  el.readerPrev.disabled = true;
+  el.readerNext.disabled = true;
+}
+
+// الملف مش محفوظ في المتصفح: بنقول كده بصراحة، وبنسمح تختاره تاني من الجهاز
+function showReaderMissing(state) {
+  showReaderMessage('', '');
+
+  const box = el.readerBody.querySelector('.reader-msg');
+  box.innerHTML = '';
+
+  const strong = document.createElement('strong');
+  strong.textContent = 'مش لاقيين الملف جوه المتصفح';
+  box.appendChild(strong);
+
+  const reason =
+    state.file.storeReason && STORE_REASON_TEXT[state.file.storeReason]
+      ? STORE_REASON_TEXT[state.file.storeReason]
+      : 'مفيش نسخة من الملف محفوظة في المتصفح (يمكن رُفعت قبل ما نخزّن الملفات).';
+
+  const p = document.createElement('p');
+  p.textContent = reason + ' عشان تقراي هنا، اختاري الملف من جهازك تاني — بنحفظه ومش محتاجة تشيليه من المواد.';
+  box.appendChild(p);
+
+  const label = document.createElement('label');
+  label.className = 'btn btn-primary btn-sm';
+  label.setAttribute('for', 'reader-repick');
+  label.textContent = 'اختاري الملف من جهازك';
+  box.appendChild(label);
+
+  el.readerRepick.onchange = function (event) {
+    const picked = (event.target.files || [])[0];
+    event.target.value = '';
+    if (!picked) return;
+    repickReaderFile(state, picked);
+  };
+}
+
+async function repickReaderFile(state, picked) {
+  if (!isReaderCurrent(state)) return;
+
+  if (!isPdfFile(picked)) {
+    toast('الملف ده مش PDF.');
+    return;
+  }
+
+  // بنعرضه على طول من الملف اللي اتاختار، وبنحاول نحفظه كمان
+  state.liveBlob = picked;
+  showReaderMessage('بنحفظ الملف…', 'استني لحظة.');
+
+  const saved = await saveFileBytes(state.file.id, picked);
+  if (!isReaderCurrent(state)) return;
+
+  state.file.stored = saved.stored;
+  state.file.storeReason = saved.reason || null;
+  if (saved.stored) saveState();
+
+  await startReaderDocument(state);
+}
+
+function buildReaderPages(state) {
+  if (state.observer) {
+    state.observer.disconnect();
+    state.observer = null;
+  }
+
+  el.readerBody.innerHTML = '';
+  el.readerBody.scrollTop = 0;
+  state.lastWidth = el.readerBody.clientWidth;
+
+  const total = state.total || 0;
+  const from = state.mode === 'part' ? Math.max(1, state.item.from) : 1;
+  const to = state.mode === 'part' ? Math.min(total, state.item.to) : total;
+
+  state.scope = [];
+  for (let page = from; page <= to; page++) state.scope.push(page);
+
+  if (state.scope.length === 0) {
+    showReaderMessage('مفيش صفحات نعرضها', 'الجزء ده مش فيه صفحات.');
+    return;
+  }
+
+  const partFrom = state.item.from;
+  const partTo = state.item.to;
+
+  state.observer = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) renderReaderPage(state, entry.target);
+      });
+    },
+    { root: el.readerBody, rootMargin: '900px 0px' }
+  );
+
+  state.scope.forEach(function (pageNumber) {
+    const wrap = document.createElement('div');
+    wrap.className = 'reader-page';
+    wrap.dataset.page = String(pageNumber);
+
+    const tag = document.createElement('div');
+    tag.className = 'reader-page-tag';
+
+    const num = document.createElement('span');
+    num.textContent = 'صفحة ' + pageNumber;
+    tag.appendChild(num);
+
+    // في وضع «الملف كله» بنعلّم الصفحات اللي في جزء الخطة
+    if (state.mode === 'file' && partFrom !== null && pageNumber >= partFrom && pageNumber <= partTo) {
+      const badge = document.createElement('span');
+      badge.className = 'part-badge';
+      badge.textContent = 'جزء الخطة';
+      tag.appendChild(badge);
+      wrap.classList.add('is-part');
+    }
+
+    const canvas = document.createElement('canvas');
+    wrap.appendChild(tag);
+    wrap.appendChild(canvas);
+
+    el.readerBody.appendChild(wrap);
+    state.observer.observe(wrap);
+  });
+
+  state.current = state.scope[0];
+  updateReaderPos(state);
+  bindReaderScroll(state);
+
+  // بنبدأ رسم أول صفحة على طول
+  renderReaderPage(state, el.readerBody.querySelector('.reader-page'));
+}
+
+async function renderReaderPage(state, wrap) {
+  if (!wrap || wrap.dataset.state) return;
+
+  wrap.dataset.state = 'pending';
+  wrap.classList.add('is-loading');
+
+  const pageNumber = Number(wrap.dataset.page);
+  const canvas = wrap.querySelector('canvas');
+
+  try {
+    const page = await state.doc.getPage(pageNumber);
+    if (!isReaderCurrent(state) || !canvas.isConnected) return;
+
+    const base = page.getViewport({ scale: 1 });
+    const cssWidth = Math.max(140, wrap.clientWidth || el.readerBody.clientWidth - 20);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const viewport = page.getViewport({ scale: (cssWidth / base.width) * dpr });
+
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+
+    const context = canvas.getContext('2d', { alpha: false });
+    await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+    if (!canvas.isConnected) return;
+
+    wrap.dataset.state = 'rendered';
+    wrap.classList.remove('is-loading');
+    wrap.classList.add('is-ready');
+    updateReaderPos(state);
+  } catch (error) {
+    console.warn('مش قادرين نعرض الصفحة ' + pageNumber + ':', error);
+    wrap.dataset.state = 'failed';
+    wrap.classList.remove('is-loading');
+    wrap.classList.add('is-failed');
+
+    const note = document.createElement('p');
+    note.className = 'reader-page-fail';
+    note.textContent = 'الصفحة ' + pageNumber + ' مش راضية تتعرض.';
+    wrap.appendChild(note);
+  }
+}
+
+function bindReaderScroll(state) {
+  if (state.scrollHandler) {
+    el.readerBody.removeEventListener('scroll', state.scrollHandler);
+  }
+
+  let ticking = false;
+
+  state.scrollHandler = function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      if (!isReaderCurrent(state)) return;
+      updateReaderPos(state);
+    });
+  };
+
+  el.readerBody.addEventListener('scroll', state.scrollHandler, { passive: true });
+}
+
+// بيقول إحنا في أنهي صفحة، وبيحرّك الشريط الرفيع
+function updateReaderPos(state) {
+  const pages = Array.from(el.readerBody.querySelectorAll('.reader-page'));
+  if (pages.length === 0) return;
+
+  const bodyTop = el.readerBody.getBoundingClientRect().top;
+  let current = pages[0];
+
+  pages.forEach(function (page) {
+    const top = page.getBoundingClientRect().top - bodyTop;
+    if (top <= 40) current = page;
+  });
+
+  const pageNumber = Number(current.dataset.page);
+  state.current = pageNumber;
+
+  const total = state.total || pages.length;
+  el.readerPos.textContent = 'صفحة ' + pageNumber + ' من ' + total;
+
+  const index = pages.indexOf(current);
+  const percent = pages.length > 1 ? Math.round((index / (pages.length - 1)) * 100) : 100;
+  el.readerProgressBar.style.width = percent + '%';
+
+  el.readerPrev.disabled = index <= 0;
+  el.readerNext.disabled = index >= pages.length - 1;
+}
+
+function scrollToReaderPage(wrap) {
+  if (!wrap) return;
+  el.readerBody.scrollTo({ top: wrap.offsetTop - 8, behavior: 'smooth' });
+}
+
+// التنقل بين الصفحات (السابقة / التالية) جوه الجزء أو الملف
+function readerStep(direction) {
+  const state = readerState;
+  if (!state) return;
+
+  const pages = Array.from(el.readerBody.querySelectorAll('.reader-page'));
+  if (pages.length === 0) return;
+
+  let index = pages.findIndex(function (page) {
+    return Number(page.dataset.page) === state.current;
+  });
+  if (index === -1) index = 0;
+
+  const next = Math.min(pages.length - 1, Math.max(0, index + direction));
+  scrollToReaderPage(pages[next]);
+}
+
+// التبديل بين «الجزء» و«الملف كله»
+function toggleReaderScope() {
+  const state = readerState;
+  if (!state || state.item.from === null) return;
+
+  state.mode = state.mode === 'part' ? 'file' : 'part';
+  setReaderHeader();
+
+  const keep = state.current;
+  buildReaderPages(state);
+
+  const target = el.readerBody.querySelector('.reader-page[data-page="' + keep + '"]');
+  if (target) {
+    el.readerBody.scrollTop = target.offsetTop - 8;
+    updateReaderPos(state);
+  }
+}
+
+/* ---------- علامة الإنجاز من جوه القارئ ---------- */
+
+function updateReaderDoneButton() {
+  const state = readerState;
+  if (!state) return;
+
+  const done = isItemDone(state.subject, state.item);
+  const whole = state.item.from === null;
+
+  if (done) {
+    el.readerDone.className = 'btn btn-ghost btn-block';
+    el.readerDone.textContent = (whole ? 'الملف متعلّم ✓' : 'الجزء متعلّم ✓') + ' — اضغطي تشيلي العلامة';
+  } else {
+    el.readerDone.className = 'btn btn-primary btn-block';
+    el.readerDone.textContent = whole ? 'خلصت الملف كله ✓' : 'خلصت الجزء ده ✓';
+  }
+}
+
+function toggleReaderDone() {
+  const state = readerState;
+  if (!state) return;
+
+  const done = isItemDone(state.subject, state.item);
+  setItemDone(state.subject, state.item, !done);
+
+  updateReaderDoneButton();
+  renderPlan();
+  toast(done ? 'شيلنا علامة الجزء' : 'تمام، الجزء اتعلّم ✓');
+}
+
+function closeReader() {
+  const state = readerState;
+  readerState = null;
+
+  if (state) {
+    if (state.observer) state.observer.disconnect();
+    if (state.scrollHandler) el.readerBody.removeEventListener('scroll', state.scrollHandler);
+    if (state.doc && state.doc.destroy) {
+      try {
+        state.doc.destroy();
+      } catch (error) {
+        console.warn('مش قادرين نقفل ملف الـPDF:', error);
+      }
+    }
+  }
+
+  if (!el.reader) return;
+
+  el.reader.hidden = true;
+  el.readerBody.innerHTML = '';
+  el.readerRepick.onchange = null;
+  el.readerProgressBar.style.width = '0%';
+  document.body.classList.remove('is-locked');
+}
+
+function initReader() {
+  if (!el.reader) return;
+
+  el.readerClose.addEventListener('click', closeReader);
+  el.readerPrev.addEventListener('click', function () {
+    readerStep(-1);
+  });
+  el.readerNext.addEventListener('click', function () {
+    readerStep(1);
+  });
+  el.readerScope.addEventListener('click', toggleReaderScope);
+  el.readerDone.addEventListener('click', toggleReaderDone);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !el.reader.hidden) closeReader();
+  });
+
+  // لو العرض اتغير (موبايل اتلف تاني مثلًا) بنعيد رسم الصفحات القريبة
+  let resizeTimer = null;
+
+  window.addEventListener('resize', function () {
+    if (!readerState) return;
+
+    const width = el.readerBody.clientWidth;
+    if (Math.abs(width - (readerState.lastWidth || width)) < 8) return;
+    readerState.lastWidth = width;
+
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      const state = readerState;
+      if (!state) return;
+
+      const bodyRect = el.readerBody.getBoundingClientRect();
+      const keep = state.current;
+
+      Array.from(el.readerBody.querySelectorAll('.reader-page')).forEach(function (wrap) {
+        const rect = wrap.getBoundingClientRect();
+        const near = rect.bottom > bodyRect.top - 900 && rect.top < bodyRect.bottom + 900;
+
+        delete wrap.dataset.state;
+        wrap.classList.remove('is-ready');
+        wrap.classList.remove('is-failed');
+
+        const canvas = wrap.querySelector('canvas');
+        if (canvas) {
+          canvas.width = 1;
+          canvas.height = 1;
+        }
+
+        if (near) renderReaderPage(state, wrap);
+      });
+
+      const target = el.readerBody.querySelector('.reader-page[data-page="' + keep + '"]');
+      if (target) el.readerBody.scrollTop = target.offsetTop - 8;
+      updateReaderPos(state);
+    }, 250);
+  });
+}
+
+/* ==========================================================
+   (16) البداية
+   ========================================================== */
+
+// لو المتصفح جاب نسخة قديمة من style.css (كاش)، بنجيبها تاني مرة واحدة
+// بباراميتر جديد عشان الشكل ما يفضلش مكسور لحد ما الكاش يخلص لوحده.
+function refreshStaleStylesheet() {
+  let loaded = '';
+  try {
+    loaded = getComputedStyle(document.documentElement).getPropertyValue('--build').trim();
+  } catch (error) {
+    return;
+  }
+  loaded = loaded.replace(/^["']|["']$/g, '');
+  if (!loaded || loaded === APP_BUILD) return;
+
+  const retryKey = 'study-planner-css-retry';
+  let tried = false;
+  try {
+    tried = sessionStorage.getItem(retryKey) === APP_BUILD;
+  } catch (error) {
+    tried = false;
+  }
+  if (tried) return;
+
+  try {
+    sessionStorage.setItem(retryKey, APP_BUILD);
+  } catch (error) {
+    // مفيش sessionStorage؟ بنكمل عادي
+  }
+
+  const link = document.querySelector('link[href*="style.css"]');
+  if (!link) return;
+  link.href = 'style.css?v=' + encodeURIComponent(APP_BUILD) + '&t=' + Date.now();
+}
+
 function init() {
+  refreshStaleStylesheet();
   state = loadState();
   bindEvents();
   initTheme();
   initQuiz();
+  initReader();
   renderHome();
 }
 
