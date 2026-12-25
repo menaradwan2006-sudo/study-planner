@@ -25,7 +25,7 @@ const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
 // رقم نسخة الموقع. بيتغيّر مع كل نشر، ولازم يساوي --build اللي في style.css
 // (وكمان الرقم اللي في index.html على style.css وapp.js).
-const APP_BUILD = '3';
+const APP_BUILD = '4';
 
 // أيقونات صغيرة (SVG) بنستخدمها في الأزرار
 const ICONS = {
@@ -193,6 +193,18 @@ function loadState() {
         });
       }
     });
+
+    // بنصلّح نص الملفات اللي اتقرت قبل ما نضيف إصلاح أشكال "لا"
+    if (parsed.textRepairVersion !== 1) {
+      parsed.subjects.forEach(function (subject) {
+        (subject.files || []).forEach(function (file) {
+          if (Array.isArray(file.textPages)) {
+            file.textPages = file.textPages.map(repairArabicText);
+          }
+        });
+      });
+      parsed.textRepairVersion = 1;
+    }
 
     return parsed;
   } catch (error) {
@@ -381,6 +393,18 @@ function isPdfFile(file) {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 }
 
+// ملفات الوورد بتحفظ "لا" كشكل واحد، وبعضها بيطلع النص مقلوب:
+// "االبتكاري" بدل "الابتكاري" و"التفصيالت" بدل "التفصيلات".
+// القاعدة دي بترجّع الترتيب الصح من غير ما تلمس أي كلمة سليمة،
+// لأن مفيش كلمة عربية فيها "اا" ولا "اأ" ولا "اإ" ولا "اآ".
+function repairArabicText(text) {
+  if (!text) return text;
+
+  return text
+    .replace(/\u0627([\u0627\u0623\u0625\u0622])\u0644/g, '\u0627\u0644$1')
+    .replace(/\u064A\u0627\u0644(?=\u062A)/g, '\u064A\u0644\u0627');
+}
+
 // بنجمّع نص صفحة من عناصر pdf.js.
 // بعض ملفات الـPDF بتخزّن الحروف بأشكالها المتصلة وبترتيب بصري،
 // فبنجمّع كل سطر لوحده، ولو لقينا الأشكال المتصلة بنعكس السطر
@@ -439,7 +463,7 @@ function pageTextFromItems(items) {
       // لو النص متخزّن بأشكال الحروف المتصلة، ترتيب القطع بيبقى بصري
       // (من الشمال لليمين) فبنعكس ترتيب القطع نفسها، وبعدين نحوّلها لحروف عادية
       const ordered = /[\uFE70-\uFEFF]/.test(raw) ? line.parts.slice().reverse() : line.parts;
-      return ordered.join('').normalize('NFKC');
+      return repairArabicText(ordered.join('').normalize('NFKC'));
     })
     .join('\n');
 }
@@ -1114,6 +1138,14 @@ function buildPlanItem(subject, file, planItem, itemsOnDay) {
   label.appendChild(pages);
   row.appendChild(label);
 
+  // اسم المحاضرة لو الجزء جاي من خطة المحاضرات
+  if (planItem.label) {
+    const note = document.createElement('span');
+    note.className = 'day-lecture';
+    note.textContent = planItem.label;
+    row.appendChild(note);
+  }
+
   // لو حددت ساعات في اليوم، بنقسّمها على عدد الحاجات المطلوبة في اليوم
   const hours = subject.period && subject.period.hoursPerDay;
   if (hours) {
@@ -1698,7 +1730,13 @@ function splitSentences(text) {
   if (current.trim()) out.push(current);
   return out
     .map(function (s) {
-      return s.trim();
+      // بنشيل النقط والشرط اللي بتيجي في أول السطر في ملفات الوورد
+      // (زي "o" أو "•" أو ")" أو رقم النقطة "1.")
+      return s
+        .trim()
+        .replace(/^[oO\u2022\u25CF\-\u2013\u2014\)\(\]]+\s*/, '')
+        .replace(/^\d+\s*[\.\)\-]\s*/, '')
+        .trim();
     })
     .filter(Boolean);
 }
@@ -2334,6 +2372,11 @@ async function downloadFile(file) {
     record = null;
   }
 
+  if ((!record || !record.blob) && file.url) {
+    const blob = await fetchBundledFile(file);
+    if (blob) record = { blob: blob, name: file.name };
+  }
+
   if (!record || !record.blob) {
     toast(
       'الملف ده مش محفوظ في المتصفح' +
@@ -2426,8 +2469,16 @@ async function startReaderDocument(state) {
     blob = record && record.blob ? record.blob : null;
   }
 
+  // ملف جوه الموقع (مش من رفعها): بنجيبه من نفس الموقع ونحفظه
+  let bundledFailed = false;
+  if (!blob && file.url) {
+    blob = await fetchBundledFile(file);
+    if (!isReaderCurrent(state)) return;
+    if (!blob) bundledFailed = true;
+  }
+
   if (!blob) {
-    showReaderMissing(state);
+    showReaderMissing(state, bundledFailed);
     return;
   }
 
@@ -2519,18 +2570,19 @@ function showReaderMessage(title, message) {
 }
 
 // الملف مش محفوظ في المتصفح: بنقول كده بصراحة، وبنسمح تختاره تاني من الجهاز
-function showReaderMissing(state) {
+function showReaderMissing(state, bundledFailed) {
   showReaderMessage('', '');
 
   const box = el.readerBody.querySelector('.reader-msg');
   box.innerHTML = '';
 
   const strong = document.createElement('strong');
-  strong.textContent = 'مش لاقيين الملف جوه المتصفح';
+  strong.textContent = bundledFailed ? 'مش قادرين نفتح الملف دلوقتي' : 'مش لاقيين الملف جوه المتصفح';
   box.appendChild(strong);
 
-  const reason =
-    state.file.storeReason && STORE_REASON_TEXT[state.file.storeReason]
+  const reason = bundledFailed
+    ? 'الملف موجود جوه الموقع بس تحميله مش ناجح — يمكن النت واقف.'
+    : state.file.storeReason && STORE_REASON_TEXT[state.file.storeReason]
       ? STORE_REASON_TEXT[state.file.storeReason]
       : 'مفيش نسخة من الملف محفوظة في المتصفح (يمكن رُفعت قبل ما نخزّن الملفات).';
 
@@ -2892,7 +2944,161 @@ function initReader() {
 }
 
 /* ==========================================================
-   (16) البداية
+   (16) مادة جاهزة في الموقع (ملخص التفكير الابتكاري)
+   ----------------------------------------------------------
+   الملف ده جزء من الموقع نفسه (materials/...)، فبيظهر لأول
+   مرة لوحده كأنها رفعته: ملف مقروء + خطة بالمحاضرات.
+   البايتات بتتحفظ في المتصفح أول ما تفتح الصفحة (أو أول ما
+   تفتحي القارئ)، وبعد كده بيشتغل من غير نت.
+   ========================================================== */
+
+const SEED_MATERIALS = [
+  {
+    key: 'creative-thinking',
+    subjectName: 'التفكير الابتكاري',
+    file: {
+      id: 'seed-creative-thinking-file',
+      name: 'ملخص مادة التفكير الابتكاري.pdf',
+      size: 598286,
+      pages: 22,
+      url: 'materials/creative-thinking-summary.pdf'
+    },
+    // حدود المحاضرات من الملف نفسه (كل محاضرة في يوم)
+    lectures: [
+      { title: 'المحاضرة الأولى: التفكير والعقل والذكاء', from: 1, to: 2 },
+      { title: 'المحاضرة الثانية: أنماط التفكير، الدماغ، والذاكرة', from: 3, to: 5 },
+      { title: 'المحاضرة الثالثة: الذكاء، مقاييسه، تعليم التفكير، والبيئة الملائمة', from: 6, to: 8 },
+      { title: 'المحاضرة الرابعة: التفكير الابتكاري والإبداعي', from: 9, to: 11 },
+      { title: 'المحاضرة الخامسة: قواعد الإبداع، طرق توليد الأفكار', from: 12, to: 13 },
+      { title: 'المحاضرة السادسة: مهارات التفكير الابتكاري والإبداعي، بلوم', from: 14, to: 22 }
+    ]
+  }
+];
+
+// بنضيف المواد الجاهزة مرة واحدة بس. لو اتمسحت، مش بترجع تاني.
+function seedMaterials() {
+  if (!state.seeded || typeof state.seeded !== 'object') state.seeded = {};
+
+  let changed = false;
+
+  SEED_MATERIALS.forEach(function (seed) {
+    if (state.seeded[seed.key]) return;
+
+    // اسم المادة: لو الاسم مشغول، بناخد اسم واضح يفرّقها
+    let name = seed.subjectName;
+    const taken = state.subjects.some(function (item) {
+      return (item.name || '').trim() === name;
+    });
+    if (taken) name = seed.subjectName + ' — ملخص المحاضرات';
+
+    const subject = {
+      id: uid('s'),
+      name: name,
+      files: [
+        {
+          id: seed.file.id,
+          name: seed.file.name,
+          size: seed.file.size,
+          pages: seed.file.pages,
+          textPages: null,
+          stored: false,
+          storeReason: null,
+          url: seed.file.url
+        }
+      ],
+      done: {},
+      donePages: {},
+      quizScores: {},
+      period: {
+        mode: 'days',
+        start: todayISO(),
+        end: addDaysISO(todayISO(), seed.lectures.length - 1),
+        days: seed.lectures.length,
+        hoursPerDay: null
+      },
+      plan: {
+        builtAt: new Date().toISOString(),
+        units: seed.file.pages,
+        days: seed.lectures.map(function (lecture, index) {
+          return {
+            date: addDaysISO(todayISO(), index),
+            items: [{ fileId: seed.file.id, from: lecture.from, to: lecture.to, label: lecture.title }]
+          };
+        })
+      }
+    };
+
+    state.subjects.push(subject);
+    state.seeded[seed.key] = true;
+    changed = true;
+
+    // بنجهّز بايتات الملف ونصه في الخلفية
+    hydrateSeededFile(subject, seed.file.id);
+  });
+
+  if (changed) saveState();
+}
+
+// بنجيب الملف من الموقع، بنحفظه في المتصفح، وبنقرا نصه للامتحان
+async function hydrateSeededFile(subject, fileId) {
+  const file = subject.files.find(function (item) {
+    return item.id === fileId;
+  });
+  if (!file || !file.url) return;
+
+  try {
+    const response = await fetch(file.url);
+    if (!response.ok) return;
+
+    const blob = await response.blob();
+    const saved = await saveFileBytes(file.id, blob);
+    file.stored = saved.stored;
+    file.storeReason = saved.reason || null;
+
+    if (isPdfFile(blob)) {
+      const info = await readPdfInfo(blob);
+      file.pages = info.pages;
+      file.textPages = info.texts;
+    }
+
+    saveState();
+
+    if (currentSubjectId === subject.id) {
+      renderFiles();
+      renderPlan();
+    }
+  } catch (error) {
+    console.warn('مش قادرين نجهّز الملف اللي جوه الموقع:', error);
+  }
+}
+
+// بنجيب بايتات ملف موجود جوه الموقع (لو مش محفوظ في المتصفح)
+async function fetchBundledFile(file) {
+  if (!file || !file.url) return null;
+
+  try {
+    const response = await fetch(file.url);
+    if (!response.ok) return null;
+
+    const blob = await response.blob();
+
+    saveFileBytes(file.id, blob)
+      .then(function (saved) {
+        file.stored = saved.stored;
+        file.storeReason = saved.reason || null;
+        saveState();
+      })
+      .catch(function () {});
+
+    return blob;
+  } catch (error) {
+    console.warn('مش قادرين نجيب الملف من الموقع:', error);
+    return null;
+  }
+}
+
+/* ==========================================================
+   (17) البداية
    ========================================================== */
 
 // لو المتصفح جاب نسخة قديمة من style.css (كاش)، بنجيبها تاني مرة واحدة
@@ -2930,6 +3136,7 @@ function refreshStaleStylesheet() {
 function init() {
   refreshStaleStylesheet();
   state = loadState();
+  seedMaterials();
   bindEvents();
   initTheme();
   initQuiz();

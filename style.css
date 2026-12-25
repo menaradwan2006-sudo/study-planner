@@ -18,7 +18,7 @@
 
   /* بصمة نسخة التنسيقات — لازم تساوي APP_BUILD اللي في app.js.
      لو المتصفح جاب نسخة قديمة من الملف ده، app.js بيجيبها تاني من غير كاش. */
-  --build: "3";
+  --build: "4";
 
   --bg: #f6f5f2;          /* لون خلفية الصفحة */
   --surface: #ffffff;     /* لون الكروت */
@@ -882,6 +882,16 @@ main {
   border-radius: 7px;
   padding: 1px 7px;
   white-space: nowrap;
+}
+
+/* اسم المحاضرة تحت سطر الجزء (خطة المحاضرات) */
+.day-lecture {
+  flex: 1 1 100%;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  padding-inline-start: 27px;
+  overflow-wrap: break-word;
 }
 
 .rest-note {
