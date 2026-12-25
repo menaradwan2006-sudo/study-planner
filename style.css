@@ -561,7 +561,8 @@ main {
 .file-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -584,11 +585,28 @@ main {
   height: 15px;
 }
 
+/* اسم الملف بياخد المساحة اللي محتاجها وبيلف عند الكلمات،
+   ومش بينضغط لحرف في كل سطر لو الاسم طويل */
 .file-name {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 1 1 150px;
+  min-width: 9ch;
   font-size: 0.9rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* الشيب والحجم والأزرار: مقاساتهم ثابتة وبتنزل سطر لوحدها لو مفيش مكان */
+.file-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  order: 2;
+}
+
+/* الـX بتيجي بعد الشيب والحجم في الترتيب المرئي على الشاشة الكبيرة */
+.file-row .icon-btn.danger {
+  order: 3;
 }
 
 .file-size {
@@ -624,7 +642,7 @@ main {
 
 /* زر الحذف بيروح لآخر السطر (على الشمال في العربي) */
 .file-row .icon-btn {
-  margin-inline-start: auto;
+  flex: 0 0 auto;
 }
 
 /* ---------- الفترة ---------- */
@@ -821,8 +839,11 @@ main {
 }
 
 .day-file .name {
+  flex: 1 1 12ch;
+  min-width: 12ch;
   font-size: 0.9rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* الملف اللي اتعلّم: خط عليه وشكل باهت */
@@ -970,13 +991,25 @@ main {
     font-size: 1.3rem;
   }
 
-  /* على الموبايل الاسم بيلف جوه نفسه بدل ما الزرار ينزل سطر جديد */
+  /* على الموبايل: اسم الملف بياخد سطر كامل ويلف عند الكلمات،
+     والشيب والحجم وزرار الامتحان بينزلوا سطر تحته */
   .file-row {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    align-items: flex-start;
   }
 
   .file-name {
-    flex: 1 1 auto;
+    flex: 1 1 60%;
+    min-width: 9ch;
+    padding-block-start: 4px;
+  }
+
+  .file-meta {
+    order: 4;
+    width: 100%;
+    margin-inline-start: 0;
+    flex-wrap: wrap;
+    padding-inline-start: 40px;
   }
 
   .seg {
@@ -1090,8 +1123,10 @@ main {
 
 .quiz-head h3 {
   flex: 1 1 auto;
+  min-width: 0;
   font-size: 0.98rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .quiz-body {

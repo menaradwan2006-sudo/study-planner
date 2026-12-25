@@ -715,12 +715,18 @@ function renderFiles() {
       openQuiz(subject, file, null, null);
     });
 
+    // الشيب والحجم وزرار الامتحان في حاوية واحدة، عشان ينزلوا سطر لوحدهم
+    // على الموبايل بدل ما يزقّوا اسم الملف ويخلوه حرف في كل سطر
+    const meta = document.createElement('span');
+    meta.className = 'file-meta';
+    meta.appendChild(chip);
+    meta.appendChild(size);
+    meta.appendChild(exam);
+
     row.appendChild(icon);
     row.appendChild(name);
-    row.appendChild(chip);
-    row.appendChild(size);
-    row.appendChild(exam);
     row.appendChild(remove);
+    row.appendChild(meta);
     el.fileList.appendChild(row);
   });
 }
