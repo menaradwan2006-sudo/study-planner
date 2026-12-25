@@ -25,7 +25,7 @@ const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
 // رقم نسخة الموقع. بيتغيّر مع كل نشر، ولازم يساوي --build اللي في style.css
 // (وكمان الرقم اللي في index.html على style.css وapp.js).
-const APP_BUILD = '4';
+const APP_BUILD = '6';
 
 // أيقونات صغيرة (SVG) بنستخدمها في الأزرار
 const ICONS = {
@@ -177,7 +177,8 @@ function loadState() {
 
       subject.files.forEach(function (file) {
         if (typeof file.pages !== 'number') file.pages = null;
-        if (!Array.isArray(file.textPages)) file.textPages = null;
+        // النص القديم اللي كان بيتقرا للامتحان مش محتاجينه خلاص
+        file.textPages = null;
         if (typeof file.stored !== 'boolean') file.stored = false;
       });
 
@@ -193,18 +194,6 @@ function loadState() {
         });
       }
     });
-
-    // بنصلّح نص الملفات اللي اتقرت قبل ما نضيف إصلاح أشكال "لا"
-    if (parsed.textRepairVersion !== 1) {
-      parsed.subjects.forEach(function (subject) {
-        (subject.files || []).forEach(function (file) {
-          if (Array.isArray(file.textPages)) {
-            file.textPages = file.textPages.map(repairArabicText);
-          }
-        });
-      });
-      parsed.textRepairVersion = 1;
-    }
 
     return parsed;
   } catch (error) {
@@ -393,106 +382,15 @@ function isPdfFile(file) {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 }
 
-// ملفات الوورد بتحفظ "لا" كشكل واحد، وبعضها بيطلع النص مقلوب:
-// "االبتكاري" بدل "الابتكاري" و"التفصيالت" بدل "التفصيلات".
-// القاعدة دي بترجّع الترتيب الصح من غير ما تلمس أي كلمة سليمة،
-// لأن مفيش كلمة عربية فيها "اا" ولا "اأ" ولا "اإ" ولا "اآ".
-function repairArabicText(text) {
-  if (!text) return text;
-
-  return text
-    .replace(/\u0627([\u0627\u0623\u0625\u0622])\u0644/g, '\u0627\u0644$1')
-    .replace(/\u064A\u0627\u0644(?=\u062A)/g, '\u064A\u0644\u0627');
-}
-
-// بنجمّع نص صفحة من عناصر pdf.js.
-// بعض ملفات الـPDF بتخزّن الحروف بأشكالها المتصلة وبترتيب بصري،
-// فبنجمّع كل سطر لوحده، ولو لقينا الأشكال المتصلة بنعكس السطر
-// وبعدها بنحوّلها لحروف عادية (NFKC) عشان النص يبقى مقروء.
-function pageTextFromItems(items) {
-  const lines = [];
-
-  items.forEach(function (item) {
-    if (!item || typeof item.str !== 'string') return;
-    const y = Math.round(item.transform[5] / 3) * 3;
-    let line = null;
-    for (let i = 0; i < lines.length; i++) {
-      if (Math.abs(lines[i].y - y) < 2) {
-        line = lines[i];
-        break;
-      }
-    }
-    if (!line) {
-      line = { y: y, parts: [], sizes: [] };
-      lines.push(line);
-    }
-    line.parts.push(item.str);
-    line.sizes.push(Math.abs(item.transform[3]) || 0);
-  });
-
-  lines.sort(function (a, b) {
-    return b.y - a.y;
-  });
-
-  // بنشيل سطور العناوين (خطها أكبر من باقي الصفحة) عشان ما تدخلش
-  // وسط الجمل اللي بنعمل منها الأسئلة
-  const lineSize = lines.map(function (line) {
-    const sorted = line.sizes.slice().sort(function (x, y) {
-      return x - y;
-    });
-    return sorted[Math.floor(sorted.length / 2)] || 0;
-  });
-  const sortedSizes = lineSize.slice().sort(function (x, y) {
-    return x - y;
-  });
-  const medianSize = sortedSizes[Math.floor(sortedSizes.length / 2)] || 0;
-
-  const bodyLines =
-    medianSize > 0
-      ? lines.filter(function (line, index) {
-          return lineSize[index] <= medianSize * 1.1;
-        })
-      : lines;
-
-  lines.length = 0;
-  Array.prototype.push.apply(lines, bodyLines);
-
-  return lines
-    .map(function (line) {
-      const raw = line.parts.join('');
-      // لو النص متخزّن بأشكال الحروف المتصلة، ترتيب القطع بيبقى بصري
-      // (من الشمال لليمين) فبنعكس ترتيب القطع نفسها، وبعدين نحوّلها لحروف عادية
-      const ordered = /[\uFE70-\uFEFF]/.test(raw) ? line.parts.slice().reverse() : line.parts;
-      return repairArabicText(ordered.join('').normalize('NFKC'));
-    })
-    .join('\n');
-}
-
-// بترجّع عدد الصفحات ونص كل صفحة، أو بترمي خطأ لو مقدرناش نقرا الملف
+// بترجّع عدد صفحات الـPDF بس (الأسئلة بقت بتتكتب بإيدينا، مش من نص الملف)
 async function readPdfInfo(file) {
   const lib = await loadPdfJs();
   const data = await file.arrayBuffer();
   const doc = await lib.getDocument({ data: data }).promise;
   const count = doc.numPages;
 
-  // بنقرا نص أول 200 صفحة بالكتير، وبنحفظ جزء من كل صفحة
-  const limit = Math.min(count, 200);
-  const texts = [];
-
-  for (let index = 1; index <= limit; index++) {
-    let text = '';
-    try {
-      const page = await doc.getPage(index);
-      const content = await page.getTextContent();
-      text = pageTextFromItems(content.items);
-    } catch (error) {
-      text = '';
-    }
-    texts.push(text.slice(0, QUIZ_TEXT_LIMIT));
-  }
-
   if (doc.destroy) doc.destroy();
-  return { pages: count, texts: texts };
+  return { pages: count };
 }
 
 /* ==========================================================
@@ -760,7 +658,7 @@ function renderFiles() {
       openReader(subject, file, null, null);
     });
 
-    // زرار امتحان على الملف كله (بيشتغل للـPDF اللي فيه نص)
+    // زرار امتحان على الملف كله — بيظهر بس لو فيه أسئلة مكتوبة للملف
     const exam = document.createElement('button');
     exam.type = 'button';
     exam.className = 'btn-quiz-file';
@@ -788,7 +686,7 @@ function renderFiles() {
     meta.appendChild(size);
     if (pdf) {
       meta.appendChild(read);
-      meta.appendChild(exam);
+      if (hasQuestions(file, null, null)) meta.appendChild(exam);
     } else {
       meta.appendChild(download);
     }
@@ -1195,7 +1093,7 @@ function renderRowActions(subject, file, planItem, row) {
     actions.appendChild(downloadBtn);
   }
 
-  if (done && isPdfName(file)) {
+  if (done && hasQuestions(file, planItem.from, planItem.to)) {
     const quizBtn = document.createElement('button');
     quizBtn.type = 'button';
     quizBtn.className = 'btn-quiz';
@@ -1451,19 +1349,16 @@ async function handleFilesPicked(fileList) {
     }
 
     let pages = null;
-    let textPages = null;
 
     if (isPdfFile(file)) {
-      setUploadStatus('بنجيب صفحات ونص ' + file.name + '… (' + (index + 1) + ' من ' + picked.length + ')');
+      setUploadStatus('بنجيب عدد صفحات ' + file.name + '… (' + (index + 1) + ' من ' + picked.length + ')');
       try {
         const info = await readPdfInfo(file);
         pages = info.pages;
-        textPages = info.texts;
       } catch (error) {
         console.warn('مش قادرين نقرا الـPDF:', error);
         pdfFailed += 1;
         pages = null;
-        textPages = null;
       }
     }
 
@@ -1472,7 +1367,7 @@ async function handleFilesPicked(fileList) {
       name: file.name,
       size: file.size,
       pages: pages,
-      textPages: textPages,
+      textPages: null,
       stored: false,
       storeReason: null
     };
@@ -1673,24 +1568,129 @@ function initTheme() {
    - مفيش سيرفر ومفيش مفتاح API: كل ده في المتصفح.
    ========================================================== */
 
-const QUIZ_MIN_SENTENCE = 55;    // أقل عدد حروف نقبله في الجملة
-const QUIZ_MAX_SENTENCE = 200;   // أطول جملة نقبلها
-const QUIZ_MAX_QUESTIONS = 8;    // أقصى عدد أسئلة في الامتحان
-const QUIZ_TEXT_LIMIT = 1400;    // أقصى نص بنحفظه من كل صفحة
-const QUIZ_BLANK = '………';       // شكل الفراغ في السؤال
+// ---------- بنك الأسئلة ----------
+// الأسئلة بتتكتب بإيدينا في questions.js، كل مجموعة مربوطة بجزء (مدى صفحات).
+// مفيش أي توليد أسئلة من نص الملف.
 
-// كلمات وظيفية مش بنختارها كإجابة صح
-const AR_STOPWORDS = new Set([
-  'في', 'من', 'على', 'الي', 'عن', 'ان', 'انه', 'التي', 'الذي', 'هو', 'هي', 'هذا', 'هذه',
-  'ذلك', 'تلك', 'ما', 'لا', 'لم', 'لن', 'قد', 'كان', 'كانت', 'يكون', 'تكون', 'مع', 'بين',
-  'كل', 'بعض', 'او', 'ثم', 'حتي', 'بعد', 'قبل', 'عند', 'لدي', 'كما', 'لكن', 'حيث', 'بها',
-  'به', 'له', 'لها', 'فيه', 'فيها', 'عليه', 'عليها', 'منه', 'منها', 'ايضا', 'جدا', 'حول',
-  'خلال', 'دون', 'غير', 'نفس', 'ذات', 'هناك', 'هنا', 'اكثر', 'اقل', 'وهو', 'وهي', 'وهم',
-  'حين', 'منذ', 'ضد', 'نحو', 'اما', 'اذا', 'فان', 'وقد', 'وكان', 'ويمكن', 'يمكن',
-  'يقوم', 'تقوم', 'يتم', 'تتم', 'تحدث', 'يحدث', 'يعتبر', 'تعتبر', 'يوجد', 'توجد', 'جزء'
-]);
+function questionBank() {
+  const bank = window.QUESTION_BANK;
+  return bank && bank.files ? bank.files : {};
+}
 
-// بنشيل التشكيل ومحارف الاتجاه الزيادة
+// بنلاقي بنك الملف بالـid أو باسم الملف
+function bankEntryFor(file) {
+  if (!file) return null;
+  const files = questionBank();
+  return files[file.id] || files[file.name] || null;
+}
+
+// الجزء اللي بيطابق مدى الصفحات (أو اللي بيحتويه)
+function bankPartFor(file, from, to) {
+  const entry = bankEntryFor(file);
+  if (!entry || !Array.isArray(entry.parts)) return null;
+  if (from === null || from === undefined) return null;
+
+  return (
+    entry.parts.find(function (part) {
+      return part.from === from && part.to === to;
+    }) ||
+    entry.parts.find(function (part) {
+      return part.from <= from && part.to >= to;
+    }) ||
+    null
+  );
+}
+
+// أسئلة جزء معين. لو from = null يبقى الملف كله.
+function questionsForPart(file, from, to) {
+  const entry = bankEntryFor(file);
+  if (!entry || !Array.isArray(entry.parts)) return [];
+
+  if (from === null || from === undefined) {
+    return entry.parts.reduce(function (all, part) {
+      return all.concat(Array.isArray(part.questions) ? part.questions : []);
+    }, []);
+  }
+
+  const part = bankPartFor(file, from, to);
+  return part && Array.isArray(part.questions) ? part.questions : [];
+}
+
+function hasQuestions(file, from, to) {
+  return questionsForPart(file, from, to).length > 0;
+}
+
+// بنجهّز الأسئلة للعرض: بنتحقق من الشكل، وبنخلط الاختيارات.
+// الأنواع: mcq (اختيار من متعدد) · tf (صواب/خطأ) · essay (مقالي بيتكشف بالإجابة)
+function prepareQuestions(list) {
+  const prepared = [];
+
+  list.forEach(function (raw) {
+    if (!raw || typeof raw.q !== 'string' || !raw.q.trim()) return;
+
+    const prompt = raw.q.trim();
+    const type = raw.type === 'tf' || raw.type === 'essay' ? raw.type : 'mcq';
+
+    if (type === 'essay') {
+      const model = raw.answer === null || raw.answer === undefined ? '' : String(raw.answer).trim();
+      if (!model) {
+        console.warn('سؤال مقالي متخطّي لأن مفيش إجابة:', prompt.slice(0, 40));
+        return;
+      }
+      prepared.push({ kind: 'essay', prompt: prompt, options: [], answer: model, page: raw.page || null });
+      return;
+    }
+
+    if (type === 'tf') {
+      const answer = raw.answer === null || raw.answer === undefined ? '' : String(raw.answer).trim();
+      if (answer !== 'صواب' && answer !== 'خطأ') {
+        console.warn('سؤال صواب/خطأ متخطّي لأن إجابته مش صواب ولا خطأ:', prompt.slice(0, 40));
+        return;
+      }
+      prepared.push({
+        kind: 'tf',
+        prompt: prompt,
+        options: ['صواب', 'خطأ'],
+        answer: answer,
+        correction: raw.correction ? String(raw.correction).trim() : '',
+        page: raw.page || null
+      });
+      return;
+    }
+
+    const options = Array.isArray(raw.options)
+      ? raw.options.map(function (option) {
+          return String(option).trim();
+        }).filter(Boolean)
+      : [];
+
+    let answer = raw.answer === null || raw.answer === undefined ? '' : String(raw.answer).trim();
+
+    if (options.length < 2) {
+      console.warn('سؤال اختيار من متعدد متخطّي لأن اختياراته أقل من اتنين:', prompt.slice(0, 40));
+      return;
+    }
+    if (typeof raw.answer === 'number' && options[raw.answer] !== undefined) {
+      answer = options[raw.answer];
+    }
+    if (!answer || options.indexOf(answer) === -1) {
+      console.warn('سؤال متخطّي لأن إجابته مش من الاختيارات:', prompt.slice(0, 40));
+      return;
+    }
+
+    prepared.push({
+      kind: 'mcq',
+      prompt: prompt,
+      options: shuffle(options.slice()),
+      answer: answer,
+      page: raw.page || null
+    });
+  });
+
+  return prepared;
+}
+
+// بنشيل التشكيل والعلامات الخفية قبل المقارنة
 function stripMarks(text) {
   return String(text || '')
     .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
@@ -1702,237 +1702,13 @@ function stripMarks(text) {
 // بنوحّد شكل الكلمة عشان نقارن الإجابة (أ/ا، ة/ه، ى/ي)
 function normalizeArabic(text) {
   return stripMarks(text)
-    .replace(/[إأآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/[ؤئ]/g, 'ء')
+    .replace(/[\u0625\u0623\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/[\u0624\u0626]/g, '\u0621')
     .toLowerCase();
 }
 
-// بناخد الكلمة العربية بس من غير علامات الترقيم
-function bareWord(raw) {
-  return String(raw || '').replace(/^[^\u0621-\u064A]+|[^\u0621-\u064A]+$/g, '');
-}
-
-// بنقسّم نص الصفحة لجمل على علامات الترقيم
-function splitSentences(text) {
-  const clean = stripMarks(text);
-  const out = [];
-  let current = '';
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    current += ch;
-    if ('.؟!؛:'.indexOf(ch) !== -1) {
-      out.push(current);
-      current = '';
-    }
-  }
-  if (current.trim()) out.push(current);
-  return out
-    .map(function (s) {
-      // بنشيل النقط والشرط اللي بتيجي في أول السطر في ملفات الوورد
-      // (زي "o" أو "•" أو ")" أو رقم النقطة "1.")
-      return s
-        .trim()
-        .replace(/^[oO\u2022\u25CF\-\u2013\u2014\)\(\]]+\s*/, '')
-        .replace(/^\d+\s*[\.\)\-]\s*/, '')
-        .trim();
-    })
-    .filter(Boolean);
-}
-
-// الجملة دي تصلح نعمل منها سؤال؟ (بنرجّع طولها أو -1)
-function sentenceUsable(sentence) {
-  let text = sentence.trim();
-
-  // ساعات عنوان زي "2. المعدة" بيلزق في أول الجملة، فبيبقى أول كلمتين
-  // زي بعض — بنشيل التكرار ده
-  const words0 = text.split(' ');
-  if (words0.length > 2 && normalizeArabic(bareWord(words0[0])) === normalizeArabic(bareWord(words0[1]))) {
-    words0.shift();
-    text = words0.join(' ');
-  }
-
-  if (text.length < QUIZ_MIN_SENTENCE || text.length > QUIZ_MAX_SENTENCE) return -1;
-
-  const words = text.split(' ').filter(Boolean);
-  if (words.length < 7 || words.length > 34) return -1;
-
-  // جمل المراجع والروابط مش مفيدة
-  if (/https?:|www\.|@|المراجع|المصادر|صفحة|Page/i.test(text)) return -1;
-
-  const arabic = (text.match(/[\u0621-\u064A]/g) || []).length;
-  if (arabic / text.length < 0.65) return -1;
-
-  const digits = (text.match(/[0-9٠-٩]/g) || []).length;
-  if (digits / text.length > 0.12) return -1;
-
-  const latin = (text.match(/[A-Za-z]/g) || []).length;
-  if (latin / text.length > 0.25) return -1;
-
-  return text.length;
-}
-
-// بنختار الكلمة اللي هنسأل عليها: كلمة عربية واضحة، جوه الجملة مرة واحدة بس
-function pickAnswerWord(sentence) {
-  const words = sentence.split(' ');
-  const counts = new Map();
-
-  words.forEach(function (raw) {
-    const norm = normalizeArabic(bareWord(raw));
-    if (!norm) return;
-    counts.set(norm, (counts.get(norm) || 0) + 1);
-  });
-
-  let best = null;
-  words.forEach(function (raw, index) {
-    if (index === 0) return; // أول كلمة غالبًا بداية جملة، مش مفهومة لوحدها
-    const word = bareWord(raw);
-    if (!word || word.length < 4 || word.length > 14) return;
-
-    const norm = normalizeArabic(word);
-    if (!norm || AR_STOPWORDS.has(norm)) return;
-    if (counts.get(norm) !== 1) return; // متكررة → الفراغ هيبقى ملخبط
-
-    // بنفضّل الكلمات اللي مش بادئة بـ"و" (واختلاطه / والبلعوم شكلهم غريب كإجابة)
-    const penalty = /^و./.test(word) ? 4 : 0;
-    const score = word.length + (word.length >= 6 ? 2 : 0) - penalty;
-    if (!best || score > best.score) best = { word: word, score: score, index: index };
-  });
-
-  return best;
-}
-
-// كل كلمات الملف (عشان نجيب منها الاختيارات الغلط)
-function fileVocabulary(file) {
-  const map = new Map();
-  (file.textPages || []).forEach(function (text) {
-    stripMarks(text)
-      .split(/[^\u0621-\u064A]+/)
-      .forEach(function (word) {
-        if (word.length < 4 || word.length > 14) return;
-        const norm = normalizeArabic(word);
-        if (!norm || AR_STOPWORDS.has(norm)) return;
-        // "والموجودة" / "والتي" مش اختيارات كويسة
-        if (AR_STOPWORDS.has(norm.replace(/^و/, ''))) return;
-        if (!map.has(norm)) map.set(norm, word);
-      });
-  });
-  return map;
-}
-
-// بنجيب 3 كلمات من نفس الملف، قريبة في الطول، ومش موجودة في الجملة
-function pickDistractors(answer, sentence, vocab) {
-  const normAnswer = normalizeArabic(answer);
-  const inSentence = new Set(
-    stripMarks(sentence)
-      .split(' ')
-      .map(function (w) {
-        return normalizeArabic(bareWord(w));
-      })
-  );
-
-  const plain = [];
-  const withWaw = [];
-  vocab.forEach(function (word, norm) {
-    if (norm === normAnswer) return;
-    if (inSentence.has(norm)) return;
-    if (Math.abs(word.length - answer.length) > 2) return;
-    // بنفضّل الكلمات العادية، واللي بادئة بـ"و" بتبقى آخر الاختيارات
-    if (/^و./.test(word)) withWaw.push(word);
-    else plain.push(word);
-  });
-
-  shuffle(plain);
-  shuffle(withWaw);
-  const pool = plain.concat(withWaw);
-
-  const picked = [];
-  const seen = new Set();
-  pool.forEach(function (word) {
-    if (picked.length >= 3) return;
-    const norm = normalizeArabic(word);
-    if (seen.has(norm)) return;
-    seen.add(norm);
-    picked.push(word);
-  });
-
-  return picked;
-}
-
-// بنحوّل الجملة لسؤال بفراغ مكان الكلمة
-function sentenceWithBlank(sentence, index) {
-  const words = sentence.split(' ');
-  words[index] = QUIZ_BLANK;
-  return words.join(' ');
-}
-
-// بنعمل أسئلة الجزء ده (من صفحة → لصفحة)
-function buildQuizQuestions(file, from, to) {
-  const pages = file.textPages || [];
-  const start = from === null ? 1 : from;
-  const end = to === null ? pages.length : to;
-
-  const sentences = [];
-  for (let page = start; page <= end; page++) {
-    splitSentences(pages[page - 1] || '').forEach(function (sentence) {
-      if (sentenceUsable(sentence) > 0) sentences.push({ text: sentence, page: page });
-    });
-  }
-
-  shuffle(sentences);
-
-  const vocab = fileVocabulary(file);
-  const questions = [];
-  let wantMcq = true;
-
-  sentences.forEach(function (item) {
-    if (questions.length >= QUIZ_MAX_QUESTIONS) return;
-
-    const answer = pickAnswerWord(item.text);
-    if (!answer) return;
-
-    const distractors = pickDistractors(answer.word, item.text, vocab);
-    if (distractors.length < 3) return; // مفيش بدائل معقولة → منسألش
-
-    const prompt = sentenceWithBlank(item.text, answer.index);
-    if (wantMcq) {
-      const options = distractors.concat([answer.word]);
-      shuffle(options);
-      questions.push({
-        kind: 'mcq',
-        prompt: prompt,
-        answer: answer.word,
-        options: options,
-        page: item.page
-      });
-    } else {
-      questions.push({
-        kind: 'fill',
-        prompt: prompt,
-        answer: answer.word,
-        page: item.page
-      });
-    }
-    wantMcq = !wantMcq;
-  });
-
-  return questions;
-}
-
-// هل عندنا نص نعمل منه امتحان في الملف ده؟
-function fileHasText(file) {
-  if (!file || !Array.isArray(file.textPages)) return false;
-  return file.textPages.some(function (text) {
-    return (text || '').replace(/[^\u0621-\u064A]/g, '').length > 120;
-  });
-}
-
-/* ---------- تشغيل الامتحان ---------- */
-
-let quizState = null;
-
-// مفتاح نتيجة كل جزء (ملف + مدى الصفحات)
 function partKey(fileId, from, to) {
   return from === null ? fileId + ':all' : fileId + ':' + from + '-' + to;
 }
@@ -1969,30 +1745,19 @@ function showQuizNotice(title, message) {
 }
 
 function openQuiz(subject, file, from, to) {
-  // غير الـPDF (أو PDF من غير نص) → بنقول بصراحة إن مفيش نص
-  if (!fileHasText(file)) {
+  const questions = prepareQuestions(questionsForPart(file, from, to));
+
+  // مفيش أسئلة للجزء ده؟ بنقول كده بصراحة — مفيش أسئلة تتألّف من عندنا
+  if (questions.length === 0) {
     showQuizNotice(
-      'مفيش نص في الملف ده',
-      'الامتحان بيتعمل من كلام الملف نفسه، و' +
-        (/\.pdf$/i.test(file.name)
-          ? 'الـPDF ده مفيش فيه نص مقروء (يمكن صور ممسوحة).'
-          : 'الملف ده مش PDF فمفيش كلام نقدر نقراه.') +
-        ' مش هنألّف أسئلة من عندنا — تقدري تكملي من غير امتحان.'
+      'مفيش أسئلة للجزء ده',
+      'الأسئلة بقت بتتكتب بإيدك في ملف الأسئلة (questions.js) وبتتحط على الجزء بتاعها. ' +
+        'الجزء ده لسه ملوش أسئلة، والموقع مش بيألّف أسئلة من عنده.'
     );
     return;
   }
 
-  const questions = buildQuizQuestions(file, from, to);
-
-  if (questions.length < 3) {
-    showQuizNotice(
-      'النص قليل',
-      'الجمل الواضحة في الجزء ده مش كفاية نعمل منها امتحان (لقينا ' +
-        questions.length +
-        ' سؤال). جرّبي امتحان على الملف كله، أو سيبها.'
-    );
-    return;
-  }
+  const part = from === null ? null : bankPartFor(file, from, to);
 
   quizState = {
     subject: subject,
@@ -2003,7 +1768,8 @@ function openQuiz(subject, file, from, to) {
     index: 0,
     correct: 0,
     answered: false,
-    result: null
+    result: null,
+    partTitle: part && part.title ? part.title : pagesLabel(from, to)
   };
 
   el.quizTitle.textContent = quizTitle(file, from, to);
@@ -2035,23 +1801,27 @@ function renderQuiz() {
 
     const big = document.createElement('p');
     big.className = 'quiz-score-big';
-    big.textContent = score.correct + ' من ' + score.total;
+    big.textContent = score.total > 0 ? score.correct + ' من ' + score.total : 'مراجعة';
     box.appendChild(big);
 
     const line = document.createElement('p');
     line.className = 'quiz-score-line';
-    const percent = Math.round((score.correct / score.total) * 100);
-    line.textContent =
-      percent >= 80
-        ? 'شغل حلو، كده تمام.'
-        : percent >= 50
-        ? 'تمام، لسه محتاجة مراجعة بسيطة.'
-        : 'محتاجة تراجعي الجزء ده تاني.';
+    if (score.total > 0) {
+      const percent = Math.round((score.correct / score.total) * 100);
+      line.textContent =
+        percent >= 80
+          ? 'شغل حلو، كده تمام.'
+          : percent >= 50
+          ? 'تمام، لسه محتاجة مراجعة بسيطة.'
+          : 'محتاجة تراجعي الجزء ده تاني.';
+    } else {
+      line.textContent = 'الجزء ده أسئلة مقالية — راجعتي الإجابات النموذجية.';
+    }
     box.appendChild(line);
 
     const note = document.createElement('p');
     note.className = 'quiz-note';
-    note.textContent = 'النتيجة اتحفظت جنب الجزء في الخطة.';
+    note.textContent = score.total > 0 ? 'النتيجة اتحفظت جنب الجزء في الخطة.' : '';
     box.appendChild(note);
 
     el.quizBody.appendChild(box);
@@ -2082,7 +1852,8 @@ function renderQuiz() {
 
   const head = document.createElement('p');
   head.className = 'quiz-progress';
-  head.textContent = 'سؤال ' + (quizState.index + 1) + ' من ' + total + ' · صفحة ' + question.page;
+  head.textContent =
+    'سؤال ' + (quizState.index + 1) + ' من ' + total + (quizState.partTitle ? ' · ' + quizState.partTitle : '');
   el.quizBody.appendChild(head);
 
   const prompt = document.createElement('p');
@@ -2095,7 +1866,45 @@ function renderQuiz() {
   feedback.className = 'quiz-feedback';
   feedback.hidden = true;
 
-  if (question.kind === 'mcq') {
+  if (question.kind === 'tf') {
+    // صواب / خطأ: بنعرض زرارين، وبنقول التصحيح بعد الإجابة
+    const note = document.createElement('p');
+    note.className = 'quiz-kind';
+    note.textContent = 'صواب ولا خطأ؟';
+    el.quizBody.appendChild(note);
+
+    const list = document.createElement('div');
+    list.className = 'quiz-options quiz-options-tf';
+
+    question.options.forEach(function (option) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'quiz-option';
+      button.textContent = option;
+      button.addEventListener('click', function () {
+        if (quizState.answered) return;
+        answerQuestion(option, list, feedback);
+      });
+      list.appendChild(button);
+    });
+
+    el.quizBody.appendChild(list);
+  } else if (question.kind === 'essay') {
+    // سؤال مقالي: مفيش تصحيح آلي، بنكشف الإجابة النموذجية
+    const note = document.createElement('p');
+    note.className = 'quiz-kind';
+    note.textContent = 'سؤال مقالي — اكتبي إجابتك (في دماغك أو على ورقة)، وبعدين شوفي الإجابة.';
+    el.quizBody.appendChild(note);
+
+    const reveal = document.createElement('button');
+    reveal.type = 'button';
+    reveal.className = 'btn btn-primary';
+    reveal.textContent = 'شوف الإجابة';
+    reveal.addEventListener('click', function () {
+      revealEssayAnswer(reveal, feedback);
+    });
+    el.quizBody.appendChild(reveal);
+  } else if (question.kind === 'mcq') {
     const list = document.createElement('div');
     list.className = 'quiz-options';
 
@@ -2186,12 +1995,49 @@ function answerQuestion(given, optionsList, feedback) {
   answerLine.textContent = 'الإجابة الصح: ' + question.answer;
   feedback.appendChild(answerLine);
 
+  if (question.correction) {
+    const correction = document.createElement('p');
+    correction.className = 'quiz-answer quiz-correction';
+    correction.textContent = 'التصحيح: ' + question.correction;
+    feedback.appendChild(correction);
+  }
+
+  showNextButton();
+}
+
+// بنكشف الإجابة النموذجية للسؤال المقالي (مش بيتحسب في النتيجة)
+function revealEssayAnswer(button, box) {
+  const question = quizState.questions[quizState.index];
+  quizState.answered = true;
+  if (button) button.disabled = true;
+
+  box.hidden = false;
+  box.className = 'quiz-feedback is-essay';
+
+  const title = document.createElement('p');
+  title.className = 'quiz-verdict';
+  title.textContent = 'الإجابة النموذجية';
+  box.appendChild(title);
+
+  const answer = document.createElement('p');
+  answer.className = 'quiz-answer';
+  answer.textContent = question.answer;
+  box.appendChild(answer);
+
+  showNextButton();
+}
+
+// زرار «السؤال اللي بعده» / «شوفي النتيجة»
+function showNextButton() {
   el.quizFoot.innerHTML = '';
+
   const next = document.createElement('button');
   next.type = 'button';
   next.className = 'btn btn-primary';
+
   const isLast = quizState.index === quizState.questions.length - 1;
   next.textContent = isLast ? 'شوفي النتيجة' : 'السؤال اللي بعده';
+
   next.addEventListener('click', function () {
     quizState.answered = false;
     if (isLast) {
@@ -2201,6 +2047,7 @@ function answerQuestion(given, optionsList, feedback) {
       renderQuiz();
     }
   });
+
   el.quizFoot.appendChild(next);
   next.focus();
 }
@@ -2210,15 +2057,22 @@ function finishQuiz() {
   const subject = quizState.subject;
   const key = partKey(quizState.file.id, quizState.from, quizState.to);
 
+  // الأسئلة المقالية مش بتتحسب في النتيجة (مفيش تصحيح آلي)
+  const scored = quizState.questions.filter(function (question) {
+    return question.kind !== 'essay';
+  }).length;
+
   const score = {
     correct: quizState.correct,
-    total: quizState.questions.length,
+    total: scored,
     at: new Date().toISOString()
   };
 
-  if (!subject.quizScores) subject.quizScores = {};
-  subject.quizScores[key] = score;
-  saveState();
+  if (scored > 0) {
+    if (!subject.quizScores) subject.quizScores = {};
+    subject.quizScores[key] = score;
+    saveState();
+  }
 
   quizState.result = score;
   renderQuiz();
@@ -3058,7 +2912,7 @@ async function hydrateSeededFile(subject, fileId) {
     if (isPdfFile(blob)) {
       const info = await readPdfInfo(blob);
       file.pages = info.pages;
-      file.textPages = info.texts;
+      file.textPages = null;
     }
 
     saveState();

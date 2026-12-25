@@ -18,7 +18,7 @@
 
   /* بصمة نسخة التنسيقات — لازم تساوي APP_BUILD اللي في app.js.
      لو المتصفح جاب نسخة قديمة من الملف ده، app.js بيجيبها تاني من غير كاش. */
-  --build: "4";
+  --build: "6";
 
   --bg: #f6f5f2;          /* لون خلفية الصفحة */
   --surface: #ffffff;     /* لون الكروت */
@@ -1252,6 +1252,22 @@ main {
   background: var(--danger-soft);
   border-inline-start-color: var(--danger);
   color: var(--danger);
+}
+
+.quiz-kind {
+  margin-top: -4px;
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.quiz-options-tf {
+  grid-template-columns: 1fr 1fr;
+}
+
+.quiz-correction {
+  margin-top: 6px;
+  color: var(--ink-soft);
 }
 
 .quiz-verdict {
