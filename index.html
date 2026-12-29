@@ -13,6 +13,17 @@
 
   <link rel="stylesheet" href="style.css?v=7" />
 
+  <!-- كارت دليل المراجعة الجاهز (صفحة لوحدها) -->
+  <style>
+    .guide-card{display:block;text-decoration:none;background:var(--surface);border:1px solid var(--line);
+      border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin:0 0 18px}
+    .guide-card:hover{border-color:var(--line-strong)}
+    .guide-card-tag{display:inline-block;background:var(--primary-soft);color:var(--primary-ink);
+      font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+    .guide-card strong{display:block;color:var(--ink);font-size:16px;line-height:1.6;margin-bottom:4px}
+    .guide-card-sub{display:block;color:var(--ink-soft);font-size:13px;line-height:1.7}
+  </style>
+
   <!-- بنحدد الوضع (نهاري/ليلي) قبل ما الصفحة ترسم، عشان ما يحصلش وميض -->
   <script>
     (function () {
@@ -72,6 +83,13 @@
           <span aria-hidden="true">+</span> إضافة مادة
         </button>
       </div>
+
+      <!-- دليل مراجعة جاهز: مبادئ التسويق -->
+      <a class="guide-card" href="marketing-guide.html">
+        <span class="guide-card-tag">مراجعة جاهزة</span>
+        <strong>مبادئ التسويق — 13 جزء وأسئلة الدكتور</strong>
+        <span class="guide-card-sub">ملخص كل جزء + أسئلة الدكتور عليه (90 سؤال + 85 عبارة) · الامتحان الأحد 3 يناير 2027</span>
+      </a>
 
       <!-- هنا بيتولّد كارت لكل مادة بالجافاسكريبت -->
       <div id="subjects-grid" class="subjects-grid"></div>
