@@ -4,7 +4,7 @@
    الموقع ده ملفات ثابتة: HTML + CSS + JavaScript، من غير سيرفر
    ومن غير تسجيل دخول. كل البيانات (المواد، أسماء الملفات،
    الفترة، والعلامات ✓) بتتحفظ في localStorage جوه المتصفح،
-   عشان تفضل موجودة بعد ما تقفلي الصفحة وتفتحيها تاني.
+   عشان تفضل موجودة بعد ما تتقفل الصفحة وتتفتح تاني.
 
    جديد في النسخة دي: ملفات الـPDF بتتقسم بالصفحات (بنقرا عدد
    الصفحات بمكتبة pdf.js)، وأي ملف تاني بيتقسم كامل.
@@ -20,7 +20,7 @@ const STORAGE_KEY = 'study-planner-v1';
 // مفتاح اختيار الوضع (نهاري/ليلي) — بيتحفظ لوحده بعيد عن بيانات المواد
 const THEME_KEY = 'study-planner-theme';
 
-// مكان مكتبة pdf.js على الإنترنت (بنحمّلها أول مرة بس لما ترفعي PDF)
+// مكان مكتبة pdf.js على الإنترنت (بنحمّلها أول مرة بس لما ترفعوا PDF)
 const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
 // رقم نسخة الموقع. بيتغيّر مع كل نشر، ولازم يساوي --build اللي في style.css
@@ -534,7 +534,7 @@ function buildSubjectCard(subject) {
   const openBtn = document.createElement('button');
   openBtn.type = 'button';
   openBtn.className = 'btn btn-soft btn-sm';
-  openBtn.textContent = 'افتحي المادة';
+  openBtn.textContent = 'فتح المادة';
   openBtn.addEventListener('click', function () {
     openSubject(subject.id);
   });
@@ -562,7 +562,7 @@ function deleteSubject(id) {
   const subject = getSubject(id);
   if (!subject) return;
 
-  const sure = window.confirm('هتحذفي مادة «' + subject.name + '» وكل ملفاتها وخطتها. متأكدة؟');
+  const sure = window.confirm('هتحذفوا مادة «' + subject.name + '» وكل ملفاتها وخطتها. متأكدين؟');
   if (!sure) return;
 
   state.subjects = state.subjects.filter(function (item) {
@@ -648,12 +648,12 @@ function renderFiles() {
 
     const pdf = isPdfName(file);
 
-    // زرار «اقرأي»: بيفتح قارئ الـPDF جوه الموقع
+    // زرار «قراءة»: بيفتح قارئ الـPDF جوه الموقع
     const read = document.createElement('button');
     read.type = 'button';
     read.className = 'btn-quiz-file btn-read-file';
-    read.textContent = 'اقرأي';
-    read.title = 'اقرأي الملف جوه الموقع';
+    read.textContent = 'قراءة';
+    read.title = 'قراءة الملف جوه الموقع';
     read.addEventListener('click', function () {
       openReader(subject, file, null, null);
     });
@@ -673,7 +673,7 @@ function renderFiles() {
     download.type = 'button';
     download.className = 'btn-quiz-file';
     download.textContent = 'تنزيل';
-    download.title = 'نزّلي الملف على جهازك';
+    download.title = 'تنزيل الملف على جهازك';
     download.addEventListener('click', function () {
       downloadFile(file);
     });
@@ -763,7 +763,7 @@ function readPeriodForm() {
   const hoursPerDay = hoursText === '' ? null : Number(hoursText);
 
   if (hoursPerDay !== null && (!Number.isFinite(hoursPerDay) || hoursPerDay <= 0 || hoursPerDay > 16)) {
-    return { ok: false, message: 'ساعات المذاكرة في اليوم لازم تكون رقم بين 0.5 و16، أو سيبها فاضية.' };
+    return { ok: false, message: 'ساعات المذاكرة في اليوم لازم تكون رقم بين 0.5 و16، أو تتساب فاضية.' };
   }
 
   if (periodMode === 'dates') {
@@ -771,7 +771,7 @@ function readPeriodForm() {
     const end = el.endDate.value;
 
     if (!start || !end) {
-      return { ok: false, message: 'اختاري تاريخ البداية وتاريخ النهاية.' };
+      return { ok: false, message: 'اختاروا تاريخ البداية وتاريخ النهاية.' };
     }
 
     const startDate = parseISO(start);
@@ -783,7 +783,7 @@ function readPeriodForm() {
 
     const count = Math.round((endDate - startDate) / 86400000) + 1;
     if (count > 365) {
-      return { ok: false, message: 'الفترة طويلة أوي (أكتر من سنة). اختاري فترة أقصر.' };
+      return { ok: false, message: 'الفترة طويلة أوي (أكتر من سنة). اختاروا فترة أقصر.' };
     }
 
     return { ok: true, start: start, end: end, count: count, hoursPerDay: hoursPerDay };
@@ -794,7 +794,7 @@ function readPeriodForm() {
   const days = Number(el.daysCount.value);
 
   if (!start) {
-    return { ok: false, message: 'اختاري تاريخ البداية.' };
+    return { ok: false, message: 'اختاروا تاريخ البداية.' };
   }
   if (!Number.isInteger(days) || days < 1) {
     return { ok: false, message: 'عدد الأيام لازم يكون رقم صحيح 1 أو أكتر.' };
@@ -890,7 +890,7 @@ function buildPlan() {
   el.periodError.hidden = true;
 
   if (subject.files.length === 0) {
-    showPeriodError('ضيفي ملف واحد على الأقل قبل ما نعمل الخطة.');
+    showPeriodError('ضيفوا ملف واحد على الأقل قبل ما نعمل الخطة.');
     return;
   }
 
@@ -1060,7 +1060,7 @@ function buildPlanItem(subject, file, planItem, itemsOnDay) {
 }
 
 // بنعيد رسم أزرار سطر الخطة:
-//   • «اقرأي» للـPDF (بتفتح القارئ على صفحات الجزء) أو «تنزيل» لأي ملف تاني
+//   • «قراءة» للـPDF (بتفتح القارئ على صفحات الجزء) أو «تنزيل» لأي ملف تاني
 //   • «امتحنّي» + آخر نتيجة، وبيظهروا بعد ما الجزء يتعلّم ✓
 // (بنستخدمها لما نعلّم الجزء أو نشيل العلامة من غير ما نعيد رسم الخطة كلها)
 function renderRowActions(subject, file, planItem, row) {
@@ -1075,8 +1075,8 @@ function renderRowActions(subject, file, planItem, row) {
     const readBtn = document.createElement('button');
     readBtn.type = 'button';
     readBtn.className = 'btn-read';
-    readBtn.textContent = 'اقرأي';
-    readBtn.title = 'اقرأي ' + pagesLabel(planItem.from, planItem.to) + ' جوه الموقع';
+    readBtn.textContent = 'قراءة';
+    readBtn.title = 'قراءة ' + pagesLabel(planItem.from, planItem.to) + ' جوه الموقع';
     readBtn.addEventListener('click', function () {
       openReader(subject, file, planItem.from, planItem.to);
     });
@@ -1086,7 +1086,7 @@ function renderRowActions(subject, file, planItem, row) {
     downloadBtn.type = 'button';
     downloadBtn.className = 'btn-read';
     downloadBtn.textContent = 'تنزيل';
-    downloadBtn.title = 'نزّلي الملف على جهازك';
+    downloadBtn.title = 'تنزيل الملف على جهازك';
     downloadBtn.addEventListener('click', function () {
       downloadFile(file);
     });
@@ -1262,7 +1262,7 @@ function saveModal() {
   const name = el.modalInput.value.trim();
 
   if (!name) {
-    el.modalError.textContent = 'اكتبي اسم المادة الأول.';
+    el.modalError.textContent = 'اكتبوا اسم المادة الأول.';
     el.modalError.hidden = false;
     return;
   }
@@ -1401,7 +1401,7 @@ async function handleFilesPicked(fileList) {
   }
 
   if (pdfFailed > 0) {
-    toast('مقدرناش نقرا عدد صفحات ' + pdfFailed + ' ملف PDF، فاتحسب كملف كامل. اتأكدي من النت.');
+    toast('مقدرناش نقرا عدد صفحات ' + pdfFailed + ' ملف PDF، فاتحسب كملف كامل. اتأكدوا من النت.');
   }
 
   if (bigFiles > 0) {
@@ -1413,7 +1413,7 @@ async function handleFilesPicked(fileList) {
 }
 
 /* ==========================================================
-   (13) الأحداث (أي حاجة بتحصل لما تدوسي)
+   (13) الأحداث (أي حاجة بتحصل لما تدوسوا)
    ========================================================== */
 
 function bindEvents() {
@@ -1445,7 +1445,7 @@ function bindEvents() {
   el.fileInput.addEventListener('change', function (event) {
     // بناخد نسخة من الملفات الأول، لأن تفريغ الحقل بيفضّي القايمة نفسها
     const picked = Array.from(event.target.files || []);
-    event.target.value = ''; // نفضّي الاختيار عشان تقدري تختاري نفس الملف تاني
+    event.target.value = ''; // نفضّي الاختيار عشان تقدروا تختاروا نفس الملف تاني
     handleFilesPicked(picked);
   });
 
@@ -1454,7 +1454,7 @@ function bindEvents() {
     button.addEventListener('click', function () {
       const mode = button.dataset.mode;
 
-      // بننقل الأرقام بين الوضعين عشان ما تكتبيهاش تاني
+      // بننقل الأرقام بين الوضعين عشان ما تتكتبش تاني
       if (mode === 'days' && periodMode === 'dates') {
         const start = el.startDate.value;
         const end = el.endDate.value;
@@ -1484,7 +1484,7 @@ function bindEvents() {
     });
   });
 
-  // زرار "اعمل خطة المذاكرة"
+  // زرار "إعداد خطة المذاكرة"
   el.buildPlanBtn.addEventListener('click', buildPlan);
 }
 
@@ -1562,7 +1562,7 @@ function initTheme() {
      الطويلة أوي، أو اللي أغلبها أرقام أو كلام إنجليزي.
    - بنشيل كلمة من الجملة ونخليها سؤال:
        * اختيار من متعدد: الإجابة + 3 كلمات من نفس الملف.
-       * كمّلي الفراغ: تكتبي الكلمة بنفسك.
+       * تكملة الفراغ: الكلمة تتكتب بنفسك.
    - لو ملقيناش 3 بدائل معقولة، بنسيب الجملة دي ونروح لغيرها
      (عشان ما نعملش سؤال إجابته واضحة أوي).
    - مفيش سيرفر ومفيش مفتاح API: كل ده في المتصفح.
@@ -1763,7 +1763,7 @@ function showQuizNotice(title, message) {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'btn btn-ghost';
-  close.textContent = 'تمام، سيبها';
+  close.textContent = 'تمام، إغلاق';
   close.addEventListener('click', closeQuiz);
   el.quizFoot.appendChild(close);
 
@@ -1837,10 +1837,10 @@ function renderQuiz() {
         percent >= 80
           ? 'شغل حلو، كده تمام.'
           : percent >= 50
-          ? 'تمام، لسه محتاجة مراجعة بسيطة.'
-          : 'محتاجة تراجعي الجزء ده تاني.';
+          ? 'تمام، لسه محتاج مراجعة بسيطة.'
+          : 'الجزء ده محتاج مراجعة تانية.';
     } else {
-      line.textContent = 'الجزء ده أسئلة مقالية — راجعتي الإجابات النموذجية.';
+      line.textContent = 'الجزء ده أسئلة مقالية — الإجابات النموذجية جوه الخطة.';
     }
     box.appendChild(line);
 
@@ -1919,13 +1919,13 @@ function renderQuiz() {
     // سؤال مقالي: مفيش تصحيح آلي، بنكشف الإجابة النموذجية
     const note = document.createElement('p');
     note.className = 'quiz-kind';
-    note.textContent = 'سؤال مقالي — اكتبي إجابتك (في دماغك أو على ورقة)، وبعدين شوفي الإجابة.';
+    note.textContent = 'سؤال مقالي — اكتبوا الإجابة (في دماغكم أو على ورقة)، وبعدين شوفوا الإجابة.';
     el.quizBody.appendChild(note);
 
     const reveal = document.createElement('button');
     reveal.type = 'button';
     reveal.className = 'btn btn-primary';
-    reveal.textContent = 'شوف الإجابة';
+    reveal.textContent = 'عرض الإجابة';
     reveal.addEventListener('click', function () {
       revealEssayAnswer(reveal, feedback);
     });
@@ -1954,7 +1954,7 @@ function renderQuiz() {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'quiz-input';
-    input.placeholder = 'اكتبي الكلمة الناقصة';
+    input.placeholder = 'اكتبوا الكلمة الناقصة';
     input.setAttribute('autocomplete', 'off');
 
     const check = document.createElement('button');
@@ -2053,7 +2053,7 @@ function revealEssayAnswer(button, box) {
   showNextButton();
 }
 
-// زرار «السؤال اللي بعده» / «شوفي النتيجة»
+// زرار «السؤال اللي بعده» / «شوفوا النتيجة»
 function showNextButton() {
   el.quizFoot.innerHTML = '';
 
@@ -2062,7 +2062,7 @@ function showNextButton() {
   next.className = 'btn btn-primary';
 
   const isLast = quizState.index === quizState.questions.length - 1;
-  next.textContent = isLast ? 'شوفي النتيجة' : 'السؤال اللي بعده';
+  next.textContent = isLast ? 'شوفوا النتيجة' : 'السؤال اللي بعده';
 
   next.addEventListener('click', function () {
     quizState.answered = false;
@@ -2261,7 +2261,7 @@ async function downloadFile(file) {
     toast(
       'الملف ده مش محفوظ في المتصفح' +
         (file.storeReason && STORE_REASON_TEXT[file.storeReason] ? ' — ' + STORE_REASON_TEXT[file.storeReason] : '') +
-        ' ارفعيه تاني من جهازك لو محتاجاه.'
+        ' ارفعوه تاني من جهازكم لو محتاجينه.'
     );
     return;
   }
@@ -2297,7 +2297,7 @@ async function openReader(subject, file, from, to) {
   if (!file) return;
 
   if (!isPdfName(file)) {
-    toast('الملف ده مش PDF، فمفيش صفحات نعرضها. تقدري تنزّليه من زرار «تنزيل».');
+    toast('الملف ده مش PDF، فمفيش صفحات نعرضها. تقدروا تنزّلوه من زرار «تنزيل».');
     return;
   }
 
@@ -2327,7 +2327,7 @@ async function openReader(subject, file, from, to) {
   el.readerProgressBar.style.width = '0%';
   setReaderHeader();
   updateReaderDoneButton();
-  showReaderMessage('بنجهّز الصفحات…', 'استني لحظة، بنقرا الملف من المتصفح.');
+  showReaderMessage('بنجهّز الصفحات…', 'لحظة واحدة، بنقرا الملف من المتصفح.');
 
   await startReaderDocument(state);
 }
@@ -2420,9 +2420,9 @@ function setReaderHeader() {
   if (state.total) parts.push(state.total + ' صفحة');
   el.readerSub.textContent = parts.join(' · ');
 
-  // زرار «شوف الملف كله» مالوش لازمة لو القارئ مفتوح على الملف كله أصلًا
+  // زرار «عرض الملف كله» مالوش لازمة لو القارئ مفتوح على الملف كله أصلًا
   el.readerScope.hidden = state.item.from === null;
-  el.readerScope.textContent = state.mode === 'part' ? 'شوف الملف كله' : 'رجّع للجزء';
+  el.readerScope.textContent = state.mode === 'part' ? 'عرض الملف كله' : 'رجوع للجزء';
 }
 
 function showReaderMessage(title, message) {
@@ -2467,13 +2467,13 @@ function showReaderMissing(state, bundledFailed) {
       : 'مفيش نسخة من الملف محفوظة في المتصفح (يمكن رُفعت قبل ما نخزّن الملفات).';
 
   const p = document.createElement('p');
-  p.textContent = reason + ' عشان تقراي هنا، اختاري الملف من جهازك تاني — بنحفظه ومش محتاجة تشيليه من المواد.';
+  p.textContent = reason + ' عشان تقروا هنا، اختاروا الملف من جهازكم تاني — بنحفظه ومش محتاجين تشيلوه من المواد.';
   box.appendChild(p);
 
   const label = document.createElement('label');
   label.className = 'btn btn-primary btn-sm';
   label.setAttribute('for', 'reader-repick');
-  label.textContent = 'اختاري الملف من جهازك';
+  label.textContent = 'اختاروا الملف من جهازكم';
   box.appendChild(label);
 
   el.readerRepick.onchange = function (event) {
@@ -2494,7 +2494,7 @@ async function repickReaderFile(state, picked) {
 
   // بنعرضه على طول من الملف اللي اتاختار، وبنحاول نحفظه كمان
   state.liveBlob = picked;
-  showReaderMessage('بنحفظ الملف…', 'استني لحظة.');
+  showReaderMessage('بنحفظ الملف…', 'لحظة واحدة.');
 
   const saved = await saveFileBytes(state.file.id, picked);
   if (!isReaderCurrent(state)) return;
@@ -2720,7 +2720,7 @@ function updateReaderDoneButton() {
 
   if (done) {
     el.readerDone.className = 'btn btn-ghost btn-block';
-    el.readerDone.textContent = (whole ? 'الملف متعلّم ✓' : 'الجزء متعلّم ✓') + ' — اضغطي تشيلي العلامة';
+    el.readerDone.textContent = (whole ? 'الملف متعلّم ✓' : 'الجزء متعلّم ✓') + ' — اضغطوا تشيلوا العلامة';
   } else {
     el.readerDone.className = 'btn btn-primary btn-block';
     el.readerDone.textContent = whole ? 'خلصت الملف كله ✓' : 'خلصت الجزء ده ✓';
@@ -2831,7 +2831,7 @@ function initReader() {
    الملف ده جزء من الموقع نفسه (materials/...)، فبيظهر لأول
    مرة لوحده كأنها رفعته: ملف مقروء + خطة بالمحاضرات.
    البايتات بتتحفظ في المتصفح أول ما تفتح الصفحة (أو أول ما
-   تفتحي القارئ)، وبعد كده بيشتغل من غير نت.
+   يتفتح القارئ)، وبعد كده بيشتغل من غير نت.
    ========================================================== */
 
 const SEED_MATERIALS = [];
