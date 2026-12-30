@@ -76,6 +76,7 @@ document.documentElement.setAttribute('data-theme',theme);})();
   <strong>إزاي تستخدمي الصفحة:</strong>
   اقراي ملخص الجزء الأول، وبعد كده اختبری نفسك: دوسي على الاختيار اللي تعتقديه صح، والصفحة هتقولك على طول
   صح ولا غلط وتوضّح الإجابة الصح، وفي آخر أسئلة الجزء هتلاقي نتيجتك كام من كام.
+  إجاباتك بتتحفظ على جهازك، فلو قفلتي الصفحة ورجعتي تاني هتلاقيها زي ما هي (وزرار «أعيدي الاختبار» بيمسح إجابات الجزء ده بس).
   الأسئلة كلها من ملف الدكتور زي ما هي بالظبط (نفس الأرقام ونفس الكلام)، ومفيش ولا سؤال من برة الملف.
   الإجابة الصح متأخدة من ملف الدكتور اللي معلّمها باللون الأحمر (مفيش نص إجابات مكتوب فيه).
 </div>
@@ -135,13 +136,43 @@ document.documentElement.setAttribute('data-theme',theme);})();
 </main>
 <script>
 (function(){
-  function all(list){return Array.prototype.slice.call(list);}
+  var KEY = 'study-planner-mkt-quiz-v1';
+  function all(list){ return Array.prototype.slice.call(list); }
+  function load(){
+    try{ var raw = localStorage.getItem(KEY); var o = raw ? JSON.parse(raw) : {}; return (o && typeof o === 'object') ? o : {}; }
+    catch(e){ return {}; }
+  }
+  function save(map){ try{ localStorage.setItem(KEY, JSON.stringify(map)); }catch(e){} }
+  var saved = load();
+
+  function qNum(q){ var n = q.querySelector('.gq-n'); return n ? n.textContent.trim() : ''; }
+
+  function mark(q, idx){
+    var a = parseInt(q.getAttribute('data-a'), 10);
+    q.setAttribute('data-done', '1');
+    all(q.querySelectorAll('.quiz-option')).forEach(function(o, i){
+      o.disabled = true;
+      if(i === a){
+        o.classList.add('is-right');
+        if(!o.querySelector('.gmark')) o.insertAdjacentHTML('beforeend', '<span class="gmark">✓</span>');
+      }
+    });
+    if(idx !== a){
+      var btn = q.querySelector('.quiz-option[data-i="' + idx + '"]');
+      if(btn){
+        btn.classList.add('is-wrong');
+        if(!btn.querySelector('.gmark')) btn.insertAdjacentHTML('beforeend', '<span class="gmark">✕</span>');
+      }
+    }
+  }
+
   all(document.querySelectorAll('.gpart')).forEach(function(part){
     var qs = all(part.querySelectorAll('.gq'));
     var total = qs.length;
     var scoreEl = part.querySelector('.gscore');
     var resetBtn = part.querySelector('.greset');
     var answered = 0, correct = 0;
+
     function paint(){
       if(!total || !scoreEl) return;
       if(answered === 0){ scoreEl.classList.remove('is-done'); scoreEl.textContent = 'لسه ما بدأتيش — ' + total + ' سؤال'; return; }
@@ -149,6 +180,19 @@ document.documentElement.setAttribute('data-theme',theme);})();
         ' · النتيجة <strong>' + correct + ' من ' + total + '</strong>';
       if(answered === total){ scoreEl.classList.add('is-done'); } else { scoreEl.classList.remove('is-done'); }
     }
+
+    qs.forEach(function(q){
+      var num = qNum(q);
+      if(!num || saved[num] === undefined) return;
+      var idx = parseInt(saved[num], 10);
+      var a = parseInt(q.getAttribute('data-a'), 10);
+      var count = q.querySelectorAll('.quiz-option').length;
+      if(isNaN(idx) || idx < 0 || idx >= count){ delete saved[num]; save(saved); return; }
+      mark(q, idx);
+      answered++;
+      if(idx === a) correct++;
+    });
+
     part.addEventListener('click', function(e){
       var btn = e.target.closest ? e.target.closest('.quiz-option') : null;
       if(!btn) return;
@@ -156,15 +200,14 @@ document.documentElement.setAttribute('data-theme',theme);})();
       if(!q || q.getAttribute('data-done')) return;
       var a = parseInt(q.getAttribute('data-a'), 10);
       var i = parseInt(btn.getAttribute('data-i'), 10);
-      q.setAttribute('data-done', '1');
-      all(q.querySelectorAll('.quiz-option')).forEach(function(o, idx){
-        o.disabled = true;
-        if(idx === a){ o.classList.add('is-right'); o.insertAdjacentHTML('beforeend', '<span class="gmark">✓</span>'); }
-      });
-      if(i === a){ correct++; }
-      else { btn.classList.add('is-wrong'); btn.insertAdjacentHTML('beforeend', '<span class="gmark">✕</span>'); }
-      answered++; paint();
+      mark(q, i);
+      if(i === a) correct++;
+      answered++;
+      var num = qNum(q);
+      if(num){ saved[num] = i; save(saved); }
+      paint();
     });
+
     if(resetBtn) resetBtn.addEventListener('click', function(){
       answered = 0; correct = 0;
       qs.forEach(function(q){
@@ -173,9 +216,11 @@ document.documentElement.setAttribute('data-theme',theme);})();
           o.disabled = false; o.classList.remove('is-right','is-wrong');
           var m = o.querySelector('.gmark'); if(m) m.remove();
         });
+        var num = qNum(q); if(num) delete saved[num];
       });
-      paint();
+      save(saved); paint();
     });
+
     paint();
   });
 })();
