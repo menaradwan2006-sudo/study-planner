@@ -28,6 +28,11 @@ document.documentElement.setAttribute('data-theme',theme);})();
 .toc ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}
 .toc a{color:var(--primary-ink);text-decoration:none;font-weight:600;font-size:14px}
 .toc-meta{color:var(--ink-faint);font-size:12px}
+.toc-prog{display:inline-block;margin-inline-start:6px;font-size:12px;font-weight:700;color:var(--ink-faint)}
+.toc-prog.is-part{color:var(--ink-soft)}
+.toc-prog.is-done{color:var(--primary-ink);background:var(--primary-soft);border-radius:999px;padding:1px 8px}
+.gprogress{margin:0 0 14px;padding:10px 13px;border-radius:10px;background:var(--surface-3);font-size:13.5px;color:var(--ink-soft);line-height:1.8}
+.gprogress.is-done{background:var(--primary-soft);color:var(--primary-ink);font-weight:600}
 .gpart{margin:0 0 22px;scroll-margin-top:14px}
 .gpart-head{display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
 .gpart-num{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--primary-soft);color:var(--primary-ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
@@ -72,6 +77,7 @@ document.documentElement.setAttribute('data-theme',theme);})();
   <p class="gcredit">مادة دكتورة نهاد عصام</p>
   <p class="gmeta">الامتحان: الأحد 3 يناير 2027 · 13 جزء · 90 سؤال اختيار من متعدد · 85 عبارة صحيحة</p>
 </div>
+<p class="gprogress" id="gprogress">لسه مفيش إجابات — فاضل 13 جزء على الامتحان</p>
 <div class="hint-box">
   <strong>طريقة الاستخدام:</strong>
   اقروا ملخص الجزء الأول، وبعد كده اختبروا نفسكم: دوسوا على الاختيار اللي تعتقدوه صح، والصفحة هتقول على طول
@@ -80,7 +86,7 @@ document.documentElement.setAttribute('data-theme',theme);})();
   الأسئلة كلها من ملف الدكتور زي ما هي بالظبط (نفس الأرقام ونفس الكلام)، ومفيش ولا سؤال من برة الملف.
   الإجابة الصح متأخدة من ملف الدكتور اللي معلّمها باللون الأحمر (مفيش نص إجابات مكتوب فيه).
 </div>
-<nav class="toc card"><strong>الأجزاء</strong><ol><li><a href="#p1">الجزء 1: مدخل إلى علم التسويق</a> <span class="toc-meta">الفصل الأول</span></li><li><a href="#p2">الجزء 2: عناصر التسويق وأهميته وأهدافه والمزيج التسويقي</a> <span class="toc-meta">الفصل الأول</span></li><li><a href="#p3">الجزء 3: البيئة التسويقية: المفهوم والخصائص والأنواع</a> <span class="toc-meta">الفصل الثاني</span></li><li><a href="#p4">الجزء 4: تحليل SWOT وحالة ستاربكس</a> <span class="toc-meta">الفصل الثاني</span></li><li><a href="#p5">الجزء 5: سلوك المستهلك: المفهوم والأدوار والعوامل الثقافية والاجتماعية والشخصية</a> <span class="toc-meta">الفصل الثالث</span></li><li><a href="#p6">الجزء 6: العوامل النفسية وعملية اتخاذ قرار الشراء</a> <span class="toc-meta">الفصل الثالث</span></li><li><a href="#p7">الجزء 7: أسواق الأعمال والسلوك الشرائي للمنظمات</a> <span class="toc-meta">الفصل الرابع</span></li><li><a href="#p8">الجزء 8: تجزئة السوق واستراتيجياتها</a> <span class="toc-meta">الفصل الخامس</span></li><li><a href="#p9">الجزء 9: إستراتيجية المنتج: المفهوم والمستويات والتصنيفات ومزيج المنتجات</a> <span class="toc-meta">الفصل السادس</span></li><li><a href="#p10">الجزء 10: دورة حياة المنتج ومصفوفة بوسطن</a> <span class="toc-meta">الفصل السادس</span></li><li><a href="#p11">الجزء 11: إستراتيجية التسعير</a> <span class="toc-meta">الفصل السابع</span></li><li><a href="#p12">الجزء 12: إستراتيجية التوزيع</a> <span class="toc-meta">الفصل الثامن</span></li><li><a href="#p13">الجزء 13: إستراتيجية الترويج وعناصر المزيج الترويجي</a> <span class="toc-meta">الفصل التاسع</span></li></ol></nav><section class="card gpart" id="p1">
+<nav class="toc card"><strong>الأجزاء</strong><ol><li><a href="#p1">الجزء 1: مدخل إلى علم التسويق</a> <span class="toc-meta">الفصل الأول</span><span class="toc-prog" data-part="1"></span></li><li><a href="#p2">الجزء 2: عناصر التسويق وأهميته وأهدافه والمزيج التسويقي</a> <span class="toc-meta">الفصل الأول</span><span class="toc-prog" data-part="2"></span></li><li><a href="#p3">الجزء 3: البيئة التسويقية: المفهوم والخصائص والأنواع</a> <span class="toc-meta">الفصل الثاني</span><span class="toc-prog" data-part="3"></span></li><li><a href="#p4">الجزء 4: تحليل SWOT وحالة ستاربكس</a> <span class="toc-meta">الفصل الثاني</span><span class="toc-prog" data-part="4"></span></li><li><a href="#p5">الجزء 5: سلوك المستهلك: المفهوم والأدوار والعوامل الثقافية والاجتماعية والشخصية</a> <span class="toc-meta">الفصل الثالث</span><span class="toc-prog" data-part="5"></span></li><li><a href="#p6">الجزء 6: العوامل النفسية وعملية اتخاذ قرار الشراء</a> <span class="toc-meta">الفصل الثالث</span><span class="toc-prog" data-part="6"></span></li><li><a href="#p7">الجزء 7: أسواق الأعمال والسلوك الشرائي للمنظمات</a> <span class="toc-meta">الفصل الرابع</span><span class="toc-prog" data-part="7"></span></li><li><a href="#p8">الجزء 8: تجزئة السوق واستراتيجياتها</a> <span class="toc-meta">الفصل الخامس</span><span class="toc-prog" data-part="8"></span></li><li><a href="#p9">الجزء 9: إستراتيجية المنتج: المفهوم والمستويات والتصنيفات ومزيج المنتجات</a> <span class="toc-meta">الفصل السادس</span><span class="toc-prog" data-part="9"></span></li><li><a href="#p10">الجزء 10: دورة حياة المنتج ومصفوفة بوسطن</a> <span class="toc-meta">الفصل السادس</span><span class="toc-prog" data-part="10"></span></li><li><a href="#p11">الجزء 11: إستراتيجية التسعير</a> <span class="toc-meta">الفصل السابع</span><span class="toc-prog" data-part="11"></span></li><li><a href="#p12">الجزء 12: إستراتيجية التوزيع</a> <span class="toc-meta">الفصل الثامن</span><span class="toc-prog" data-part="12"></span></li><li><a href="#p13">الجزء 13: إستراتيجية الترويج وعناصر المزيج الترويجي</a> <span class="toc-meta">الفصل التاسع</span><span class="toc-prog" data-part="13"></span></li></ol></nav><section class="card gpart" id="p1">
   <div class="gpart-head"><span class="gpart-num">1</span><div><h3>مدخل إلى علم التسويق</h3><p class="gmeta">الفصل الأول · الشرائح 1 إلى 19</p></div></div>
   <ul class="gsum"><li>التسويق مش بيع. البيع بيبدأ من المنتج ويحاول يصرّفه، والتسويق بيبدأ من حاجات المستهلك ويصمم المنتج على أساسها. البيع تخطيطه قصير الأجل، والتسويق طويل الأجل.</li><li>تعريف الجمعية الأمريكية للتسويق (AMA): النشاط الخاص بخلق وتسعير وترويج وتوزيع الأفكار والسلع والخدمات من أجل إشباع رغبات الأفراد والمنظمات.</li><li>تعريف فيليب كوتلر: العملية الإدارية والاجتماعية التي تحقق حاجات ورغبات الأفراد والجماعات من خلال إيجاد وعرض وتبادل منتجات ذات قيمة مع الآخرين.</li><li>فيليب كوتلر رائد المدرسة الحديثة في التسويق، ومن أهم رواد علم التسويق.</li><li>المنتج أوسع من السلعة: سلعة مادية (عربية، ملابس)، وخدمة غير مادية (تأمين، بنوك، مستشفيات، سياحة)، وفكرة (مفاهيم وفلسفات تتبادل في السوق). العلاج والتعليم يمثلان خدمة.</li><li>مبادئ التسويق الأساسية: أصول المنشأة ليس لها قيمة دون العملاء، والواجب الأساسي للمنشأة جذب المستهلكين، ووسيلة الجذب هي الوعد بتحقيق الإشباع، وواجب التسويق تعريف وشرح وتقديم الوعود والتأكد من الإشباع، والإشباع يتأثر بأداء كل الأقسام والإدارات، ويجب بناء كل المنشأة على أسس تسويقية.</li><li>مراحل تطور المفهوم بالترتيب: الإنتاجي (شعار: فلنتج أقصى ما يمكن إنتاجه) ← البيعي (تصريف المخزون وبيع ما يتم إنتاجه) ← التسويقي (المستهلك هو الملك، المستهلك سيد الموقف، المستهلك في القلب، العميل دائماً على حق) ← الاجتماعي ← الاستراتيجي.</li></ul>
   <div class="gkey"><strong>أهم النقاط اللي بتتسأل</strong><ul><li>تعريف AMA وتعريف كوتلر بيتلخبطوا: AMA = خلق وتسعير وترويج وتوزيع. كوتلر = عملية إدارية واجتماعية.</li><li>شعار كل مفهوم من مفاهيم التسويق، وترتيب المراحل.</li><li>الفرق بين البيع والتسويق (مين بيركز على المنتج ومين على المستهلك).</li><li>تصنيف الخدمة والفكرة: التأمين والبنوك والعلاج = خدمة، المفاهيم والفلسفات = فكرة.</li></ul></div>
@@ -144,6 +150,7 @@ document.documentElement.setAttribute('data-theme',theme);})();
   }
   function save(map){ try{ localStorage.setItem(KEY, JSON.stringify(map)); }catch(e){} }
   var saved = load();
+  var parts = [];
 
   function qNum(q){ var n = q.querySelector('.gq-n'); return n ? n.textContent.trim() : ''; }
 
@@ -166,31 +173,73 @@ document.documentElement.setAttribute('data-theme',theme);})();
     }
   }
 
+  function refreshProgress(){
+    var done = 0;
+    parts.forEach(function(p){
+      if(p.total && p.answered === p.total) done++;
+      var el = p.tocEl;
+      if(!el) return;
+      if(p.total && p.answered === p.total){
+        el.textContent = '✓ ' + p.correct + ' من ' + p.total;
+        el.className = 'toc-prog is-done';
+      } else if(p.answered > 0){
+        el.textContent = p.answered + ' من ' + p.total;
+        el.className = 'toc-prog is-part';
+      } else {
+        el.textContent = '';
+        el.className = 'toc-prog';
+      }
+    });
+    var g = document.getElementById('gprogress');
+    if(!g || !parts.length) return;
+    if(done === parts.length){
+      g.textContent = 'الـ' + parts.length + ' جزء خلصوا كلهم ✓';
+      g.classList.add('is-done');
+    } else if(done === 0){
+      g.textContent = 'لسه مفيش إجابات — فاضل ' + parts.length + ' جزء على الامتحان';
+      g.classList.remove('is-done');
+    } else {
+      g.textContent = done + ' من ' + parts.length + ' جزء خلصوا · فاضل ' + (parts.length - done) + ' جزء على الامتحان';
+      g.classList.remove('is-done');
+    }
+  }
+
   all(document.querySelectorAll('.gpart')).forEach(function(part){
     var qs = all(part.querySelectorAll('.gq'));
-    var total = qs.length;
     var scoreEl = part.querySelector('.gscore');
     var resetBtn = part.querySelector('.greset');
-    var answered = 0, correct = 0;
+    var num = part.id.replace(/^p/, '');
+    var st = {
+      total: qs.length,
+      answered: 0,
+      correct: 0,
+      tocEl: document.querySelector('.toc-prog[data-part="' + num + '"]')
+    };
+    parts.push(st);
 
     function paint(){
-      if(!total || !scoreEl) return;
-      if(answered === 0){ scoreEl.classList.remove('is-done'); scoreEl.textContent = 'لسه مفيش إجابات — ' + total + ' سؤال'; return; }
-      scoreEl.innerHTML = 'الإجابات ' + answered + ' من ' + total + ' · صح ' + correct + ' · غلط ' + (answered - correct) +
-        ' · النتيجة <strong>' + correct + ' من ' + total + '</strong>';
-      if(answered === total){ scoreEl.classList.add('is-done'); } else { scoreEl.classList.remove('is-done'); }
+      if(!st.total || !scoreEl){ refreshProgress(); return; }
+      if(st.answered === 0){
+        scoreEl.classList.remove('is-done');
+        scoreEl.textContent = 'لسه مفيش إجابات — ' + st.total + ' سؤال';
+      } else {
+        scoreEl.innerHTML = 'الإجابات ' + st.answered + ' من ' + st.total + ' · صح ' + st.correct + ' · غلط ' + (st.answered - st.correct) +
+          ' · النتيجة <strong>' + st.correct + ' من ' + st.total + '</strong>';
+        if(st.answered === st.total){ scoreEl.classList.add('is-done'); } else { scoreEl.classList.remove('is-done'); }
+      }
+      refreshProgress();
     }
 
     qs.forEach(function(q){
-      var num = qNum(q);
-      if(!num || saved[num] === undefined) return;
-      var idx = parseInt(saved[num], 10);
+      var n = qNum(q);
+      if(!n || saved[n] === undefined) return;
+      var idx = parseInt(saved[n], 10);
       var a = parseInt(q.getAttribute('data-a'), 10);
       var count = q.querySelectorAll('.quiz-option').length;
-      if(isNaN(idx) || idx < 0 || idx >= count){ delete saved[num]; save(saved); return; }
+      if(isNaN(idx) || idx < 0 || idx >= count){ delete saved[n]; save(saved); return; }
       mark(q, idx);
-      answered++;
-      if(idx === a) correct++;
+      st.answered++;
+      if(idx === a) st.correct++;
     });
 
     part.addEventListener('click', function(e){
@@ -201,28 +250,30 @@ document.documentElement.setAttribute('data-theme',theme);})();
       var a = parseInt(q.getAttribute('data-a'), 10);
       var i = parseInt(btn.getAttribute('data-i'), 10);
       mark(q, i);
-      if(i === a) correct++;
-      answered++;
-      var num = qNum(q);
-      if(num){ saved[num] = i; save(saved); }
+      if(i === a) st.correct++;
+      st.answered++;
+      var n = qNum(q);
+      if(n){ saved[n] = i; save(saved); }
       paint();
     });
 
     if(resetBtn) resetBtn.addEventListener('click', function(){
-      answered = 0; correct = 0;
+      st.answered = 0; st.correct = 0;
       qs.forEach(function(q){
         q.removeAttribute('data-done');
         all(q.querySelectorAll('.quiz-option')).forEach(function(o){
           o.disabled = false; o.classList.remove('is-right','is-wrong');
           var m = o.querySelector('.gmark'); if(m) m.remove();
         });
-        var num = qNum(q); if(num) delete saved[num];
+        var n = qNum(q); if(n) delete saved[n];
       });
       save(saved); paint();
     });
 
     paint();
   });
+
+  refreshProgress();
 })();
 </script>
 </body>
